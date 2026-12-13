@@ -11,6 +11,7 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 
 ### Fixed
 - Labeled the native Library and Settings window content groups for assistive navigation.
+- Used the native menu picker style and the default system text color in appearance Settings.
 
 ### Changed
 - Recorded owner approval and verified closure of Milestone 0.0; later implementation gates remain in place.

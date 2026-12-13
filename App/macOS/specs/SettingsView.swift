@@ -18,13 +18,12 @@ struct SettingsView: View {
                 Text("Light").tag(AppearancePreference.light)
                 Text("Dark").tag(AppearancePreference.dark)
             }
+            .pickerStyle(.menu)
             .accessibilityIdentifier("settings.appearance")
             .accessibilityLabel("Appearance")
-            .help("Choose whether specs follows your Mac’s appearance or uses light or dark colors.")
 
             Text("System follows the appearance selected in macOS.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
         .padding()
