@@ -5,6 +5,12 @@
 - User decisions in PRODUCT.md are binding; proposed implementation decisions may change only with a recorded ADR and owner approval for material scope changes. Feature specs cannot silently override requirements.
 - Inspect the existing tree and git status. Preserve unrelated changes. Do not implement later milestones early.
 
+## Execution defaults
+- Minimize token use, context reads and redundant tool calls. Keep changes and reports concise.
+- Run only targeted tests locally. Use available CI for broader validation.
+- Reuse successful results unless relevant code changed.
+- Avoid GUI automation, repeated launches, screenshots, recordings and visual inspection unless strictly required.
+
 ## Work procedure
 1. Identify requirement IDs, acceptance criteria, dependencies and risks. Present a short plan before edits; if the task is implementation, proceed within approved scope.
 2. Implement the smallest complete vertical slice. Use Swift/SwiftUI native controls; isolate AppKit and platform services; keep pure domain logic platform-neutral. Avoid premature packages, custom UI frameworks or dependencies.
