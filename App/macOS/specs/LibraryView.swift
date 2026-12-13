@@ -25,7 +25,5 @@ struct LibraryView: View {
             .navigationTitle("Library")
         }
         .frame(minWidth: 640, minHeight: 420)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Library workspace")
     }
 }

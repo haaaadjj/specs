@@ -29,7 +29,5 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .padding()
         .frame(width: 420, height: 180)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Appearance settings")
     }
 }

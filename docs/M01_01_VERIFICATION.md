@@ -10,15 +10,22 @@
 
 ## December 13 follow-up
 
-The empty-state description now uses the primary foreground style. The single-launch test selects named menu items, checks the picker value and requests the full accessibility audit in Light and Dark. It no longer tests menu type-ahead. It restores the original preference on exit.
+A clean unsigned arm64 Debug build passed on Xcode 27.2 and macOS 27.0.1. The first focused runtime test verified launch, the Library empty state, the sidebar keyboard shortcut, Command-Comma, the Appearance label, and Light selection. The Light audit stopped on an unlabeled native window content group.
 
-App sources parsed and the UI test type-checked under Swift 6. Xcode package cache writes and SwiftUI macro execution were blocked in the restricted workspace. The revised app still needs a clean build and runtime verification. No GUI tests were repeated.
+The window content labels now attach to the native content views. The earlier SwiftUI labels described groups inside those views. One focused XCTest run rebuilt the app and verified launch, the sidebar shortcut, Command-Comma, and the picker values Light, Dark and System. The full audits ran in both appearances and showed **Appearance settings** and **Library workspace** on the native groups.
+
+The test failed with 13 findings across the two audits. XCTest flagged unlabeled Library sidebar and detail groups, a missing accessibility action on the Appearance picker, and contrast concerns on Library text and the Settings description. The audit reports all findings and continues through both appearances. The PR remains a draft.
+
+## Remaining manual accessibility checks
+
+- **VoiceOver in Light and Dark.** Navigate between the Library sidebar and detail, read the empty state, and open Settings. Confirm the regions have meaningful labels, the picker announces its current value and supports activation, and focus returns predictably when Settings closes.
+- **Keyboard-only picker operation.** With Full Keyboard Access enabled, reach the picker by keyboard, select System, Light and Dark using the native menu, and confirm the selection and focus indicator. [Apple's accessibility settings guide](https://support.apple.com/guide/mac-help/change-accessibility-settings-mchlp1400/mac)
+- **Scaled typography.** At 13-inch laptop size, try larger macOS accessibility text settings in Light and Dark. Record whether Library and Settings text scales, wraps without clipping, and leaves controls reachable at the smallest usable window size. [Apple's guidance on enlarging text](https://support.apple.com/guide/mac-help/accessibility-features-for-vision-mchl67c83f41/mac)
+- **macOS 15 compatibility.** Launch on an Apple Silicon Mac running macOS 15 and repeat the keyboard, VoiceOver, appearance and larger-text checks. Record the exact OS version and results. The deployment target is 15.0. The verified host ran macOS 27.0.1.
 
 | Requirement | Evidence and remaining scope |
 | --- | --- |
 | FR-018 | The shell needs no account, network entitlement or provider. Study workflows are outside this task. |
-| NFR-005 | Keyboard navigation has partial evidence. Verify picker keyboard operation, contrast, VoiceOver labels and scaled text in both appearances. |
+| NFR-005 | Open. Resolve the remaining audit findings and complete the manual checks above. |
 | NFR-006 | SpecsCore imports no UI frameworks. The shared scheme and local package reference are tracked without signing credentials or user state. Provider work is deferred. |
 | NFR-007 | Core tests run locally without paid services. macOS CI stays inactive until M01-08. |
-
-The recorded host ran macOS 27.0.1 on Apple Silicon. macOS 15 runtime compatibility remains unverified.

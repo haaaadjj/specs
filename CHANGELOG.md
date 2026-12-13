@@ -9,6 +9,9 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 - Public repository, protected PR workflow, security features, milestones and linked implementation board.
 - Initial product specifications, engineering guidelines and repository automation templates.
 
+### Fixed
+- Labeled the native Library and Settings window content groups for assistive navigation.
+
 ### Changed
 - Recorded owner approval and verified closure of Milestone 0.0; later implementation gates remain in place.
 - Switched title validation to permission-free pull_request events after hosted policy rejected pull_request_target.

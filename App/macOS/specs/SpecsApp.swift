@@ -17,6 +17,7 @@ struct SpecsApp: App {
         Window("specs", id: "library") {
             LibraryView()
                 .preferredColorScheme(colorScheme)
+                .background(WindowContentAccessibilityLabel(label: "Library workspace"))
         }
         .defaultSize(width: 960, height: 640)
         .commands {
@@ -27,6 +28,7 @@ struct SpecsApp: App {
         Settings {
             SettingsView(storedAppearance: $storedAppearance)
                 .preferredColorScheme(colorScheme)
+                .background(WindowContentAccessibilityLabel(label: "Appearance settings"))
         }
     }
 }

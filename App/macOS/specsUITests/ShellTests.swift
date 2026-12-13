@@ -39,8 +39,20 @@ final class ShellTests: XCTestCase {
             XCTAssertEqual(picker.label, "Appearance")
             XCTAssertTrue(app.staticTexts["Your library is empty"].exists)
             if appearance != "System" {
-                try app.performAccessibilityAudit()
+                try auditAccessibility(in: app, appearance: appearance)
             }
+        }
+    }
+
+    private func auditAccessibility(in app: XCUIApplication, appearance: String) throws {
+        // Record every audit failure and still check the other appearance.
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
+        try app.performAccessibilityAudit { issue in
+            if let element = issue.element {
+                print("Accessibility audit (\(appearance)): \(element.debugDescription)")
+            }
+            return false
         }
     }
 }
