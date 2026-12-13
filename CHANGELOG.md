@@ -5,10 +5,12 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 ## [Unreleased]
 
 ### Added
+- M01-01 native SwiftUI library shell and Settings, local platform-neutral SpecsCore package, shared Xcode scheme and deterministic core/UI tests.
 - Public repository, protected PR workflow, security features, milestones and linked implementation board.
 - Initial product specifications, engineering guidelines and repository automation templates.
 
 ### Changed
+- Recorded owner approval and verified closure of Milestone 0.0; later implementation gates remain in place.
 - Switched title validation to permission-free pull_request events after hosted policy rejected pull_request_target.
 - Finalized owner-approved MIT licensing with highoncodeine as copyright holder.
 - Hardened tracked-file validation, commit/title checks, action pins and ignore rules.

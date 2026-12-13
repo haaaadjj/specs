@@ -1,24 +1,39 @@
-# Bootstrap and next implementation task
+# Native shell development
 
-Start with M01-01 in [the 0.1 backlog](MILESTONE_0_1.md), with the verified full Xcode installation. Repository initialization does not authorize full app implementation. Review the files and use the prompt below. This pack is not an Xcode project yet. Do not create the full app in one task.
-
-```
-Read AGENTS.md, docs/PRODUCT.md, REQUIREMENTS.md, ARCHITECTURE.md,
-DESIGN_SYSTEM.md, ROADMAP.md, BOOTSTRAP.md and feature 001.
-Audit repository hygiene and propose the smallest macOS foundation plan.
-Implement only the native shell and shared core scaffolding for milestone 0.1:
-create App/macOS/specs.xcodeproj with shared scheme specs, a local SpecsCore
-Swift package, and test targets. Use native SwiftUI sidebar, library content
-and Settings scene; no mock AI or placeholder product features. Implement
-persistent folder CRUD only if the storage decision is approved; otherwise
-stop at a tested storage spike. Verify local build and tests, then activate
-macOS CI template if compatible. Do not activate release workflow, commit,
-push, or create a remote unless explicitly authorized. Report actual results,
-risks, changed files, next task and a Conventional Commit title.
-```
-
-Planned source layout (created by Codex as needed): `App/macOS/`, `Packages/SpecsCore/Sources/SpecsCore/`, `Packages/SpecsCore/Tests/`, `Tests/Fixtures/`, app UI test target. Keep Swift files organized by feature or service; no empty scaffolding. Record bundle identifier, deployment target, exact Xcode version and scheme once created. Validate shared scheme tracked, no user state, reproducible package resolution. Run on real Mac before trusting CI.
+M01-01 implements only the native app shell and shared core. Open `App/macOS/specs.xcodeproj`, select the shared `specs` scheme and run on My Mac. The app bundle identifier is `dev.highoncodeine.specs`. The Library empty state and appearance Settings are functional; adding materials is not available.
 
 ## Verified development toolchain
 
-Initialization verified Xcode 27.2 (27B52), Swift 6.4.2 and macOS SDK 27.2. The active developer directory is `/Applications/Xcode.app/Contents/Developer`; first-launch checks and a temporary Swift/Foundation compile/run passed. The deployment target remains macOS 15+ Apple Silicon, to be validated in M01-01. No app project, scheme or native application test exists yet; do not confuse the toolchain smoke test with an application build. Select and validate a compatible hosted Xcode version before activating macOS CI in M01-08.
+Recorded 2026-12-10 on Apple Silicon (`arm64`):
+
+| Component | Actual value |
+|---|---|
+| Xcode | 27.2 (27B52) |
+| Swift compiler | 6.4.2, project language mode Swift 6 |
+| macOS SDK | 27.2 |
+| Host OS | macOS 27.0.1 (26A434) |
+| App deployment target | macOS 15.0 |
+| App architectures | arm64 only |
+| Developer directory | `/Applications/Xcode.app/Contents/Developer` |
+
+First-launch readiness passed. macOS 15 runtime behavior, Intel, iOS/iPadOS and other Xcode versions have not been tested. The deployment target is a compile-time baseline, not a runtime compatibility claim. No launch performance benchmark is claimed.
+
+## Reproduce the checks
+
+```sh
+python3 scripts/check_repo.py
+python3 -m unittest discover -s scripts/tests -v
+bash scripts/test-macos.sh
+```
+
+The macOS script runs SpecsCore tests, a clean unsigned Debug build, then UI tests with local ad-hoc signing in a separate build directory. It prints the retained evidence directory. A logged-in graphical macOS session and permission for Xcode UI testing are required. No paid endpoints, credentials, developer team or signing certificate are needed. Use a fresh `SPECS_BUILD_ROOT` to choose an evidence location; the result bundle must not already exist.
+
+An entirely unsigned XCTest runner was killed by macOS before it established a connection on this host. Ad-hoc signing is therefore used only for local execution; the unsigned build gate remains separate. This is not distribution signing or notarization. A retry in the original runner output directory also encountered a linker file-access error; a fresh directory resolved that problem.
+
+Package resolution uses the tracked relative local package reference (`../../Packages/SpecsCore`) and `Package.swift`. `xcodebuild -resolvePackageDependencies` resolved only local SpecsCore. With no remote dependencies Xcode generates no Package.resolved; no fabricated empty lockfile is committed. No user state, signing identity, private fixtures or build products belong in Git.
+
+See [M01-01 verification](M01_01_VERIFICATION.md) for actual results and open acceptance criteria, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI activation belongs exclusively to M01-08; the application/release workflow templates remain inactive.
+
+## Next task boundary
+
+M01-02 is the storage migration/recovery spike and requires a separate assignment. Do not implement persistence, folder CRUD, import, editor/extraction spikes or providers as part of the shell. [Milestone 0.1](MILESTONE_0_1.md) stays open until all its tasks and exit gates pass.

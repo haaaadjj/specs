@@ -1,0 +1,32 @@
+import SwiftUI
+import SpecsCore
+
+@main
+struct SpecsApp: App {
+    @AppStorage("appearance") private var storedAppearance = AppearancePreference.system.rawValue
+
+    private var colorScheme: ColorScheme? {
+        switch AppearancePreference(storedValue: storedAppearance) {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    var body: some Scene {
+        Window("specs", id: "library") {
+            LibraryView()
+                .preferredColorScheme(colorScheme)
+        }
+        .defaultSize(width: 960, height: 640)
+        .commands {
+            SidebarCommands()
+            CommandGroup(replacing: .help) {}
+        }
+
+        Settings {
+            SettingsView(storedAppearance: $storedAppearance)
+                .preferredColorScheme(colorScheme)
+        }
+    }
+}
