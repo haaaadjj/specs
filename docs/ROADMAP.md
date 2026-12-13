@@ -10,6 +10,8 @@
 | 0.5 | Exports, local backup, distribution, accessibility | Export roundtrip, restore test, release readiness and clean laptop UX. |
 | 1.0 | Stable release | All FR/NFR gates met, manual student feedback, migrations, documented signed distribution. |
 
+Milestone 0.0: **complete**, owner approval and exit criteria verified 2026-12-10; see [closure record](INITIALIZATION.md#milestone-00-closure--2026-12-10). Milestone 0.1 remains open; only M01-01 is in progress.
+
 Implementation breakdown: [Milestone 0.1 tasks and acceptance criteria](MILESTONE_0_1.md). No application milestone is complete at bootstrap.
 
 First vertical slice (spans 0.1–0.2): synthetic PDF -> folder -> extract -> standard reviewer -> edit -> reopen. Do not wait for AI to test product value. Later: practice exams, expanded OCR/diagrams/math, PDF toolkit, analytics, iOS and optional paid add-ons. No in-app GitHub integration or workspace sharing planned.
