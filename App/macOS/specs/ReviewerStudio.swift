@@ -43,6 +43,10 @@ struct ReviewerStudio: View {
     private let formats = Preset.formats
     @State private var advanced = false
     @State private var title = ""
+    @AppStorage(ModelProfile.storageKey) private var profiles = Data()
+    @State private var provider: ModelProfile.Kind?
+    @State private var enhanced = false
+    @State private var pending: ModelRequest?
     @State private var inputs: [Input] = []
     @State private var unavailable: [String] = []
     @State private var loading = true
@@ -59,19 +63,24 @@ struct ReviewerStudio: View {
             HStack {
                 Button(folder.name, systemImage: "chevron.left", action: back).lineLimit(1).disabled(busy)
                 Spacer()
-                if preview == nil {
+                if preview == nil && pending == nil {
                     Button("Start Blank", systemImage: "square.and.pencil") {
                         open(Reviewer(folderID: folder.id, title: title.isEmpty ? "Untitled Reviewer" : title))
                     }.disabled(busy)
                 }
             }
             Text(preview == nil ? "Create Reviewer" : "Review Draft").font(.largeTitle.bold())
-            if preview == nil {
+            if preview == nil && pending == nil {
                 TextField("Reviewer title (optional)", text: $title).textFieldStyle(.roundedBorder).disabled(busy)
             }
             if loading { ProgressView("Preparing sources…") }
             if let message { Text(message).textSelection(.enabled) }
-            if let preview {
+            if let pending {
+                TransmissionReview(request: pending, cancel: { self.pending = nil }) {
+                    self.pending = nil
+                    generate(pending.plan, authorization: pending)
+                }
+            } else if let preview {
                 Text(preview.title).font(.title2).lineLimit(2)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
@@ -80,7 +89,10 @@ struct ReviewerStudio: View {
                         LazyVStack(alignment: .leading) {
                             ForEach(preview.blocks) { block in
                                 Text(block.text).font(block.kind == .heading ? .headline : .body)
-                                if let ref = block.citation { Text(ref.locator).foregroundStyle(.secondary) }
+                                if let ref = block.citation {
+                                    let name = inputs.first { $0.id == ref.sourceID }?.source.originalName ?? "Source"
+                                    Text("\(name) · \(ref.locator)").lineLimit(1).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
@@ -106,6 +118,7 @@ struct ReviewerStudio: View {
                 Form {
                     sourceOptions
                     templateOptions
+                    engineOptions
                 }.formStyle(.grouped).disabled(job != nil || loading)
                 if let job {
                     HStack {
@@ -113,9 +126,9 @@ struct ReviewerStudio: View {
                         Button("Cancel") { job.cancel() }
                     }
                 } else {
-                    Label("Standard · Offline · No AI required", systemImage: "cpu").foregroundStyle(.secondary)
-                    Button { generate() } label: {
-                        Text("Generate Reviewer").frame(maxWidth: .infinity)
+                    Label(provider?.rawValue ?? "Standard · Offline · No AI required", systemImage: "cpu").foregroundStyle(.secondary)
+                    Button { prepare() } label: {
+                        Text(provider == nil ? "Generate Reviewer" : "Review Request…").frame(maxWidth: .infinity)
                     }.controlSize(.large)
                         .buttonStyle(.borderedProminent)
                         .disabled(loading || preset.sections.isEmpty || !inputs.contains { $0.selection != nil })
@@ -257,16 +270,50 @@ struct ReviewerStudio: View {
         } catch { message = "Unable to load sources or presets. Reopen Studio to retry." }
     }
 
-    private func generate() {
+    private var engineOptions: some View {
+        Section("Generation") {
+            Picker("Engine", selection: $provider) {
+                Text("Standard · Offline").tag(ModelProfile.Kind?.none)
+                ForEach(ModelProfile.Kind.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+            }
+            if let kind = provider {
+                if let profile = ModelProfile.saved(profiles).first(where: { $0.kind == kind }), !profile.model.isEmpty {
+                    Text(profile.model).font(.callout)
+                    Picker("Mode", selection: $enhanced) {
+                        Text("Source only").tag(false)
+                        Text("Enhanced").tag(true)
+                    }.pickerStyle(.segmented)
+                    Text(enhanced ? "Additional model explanations are labeled Supplemental." : "Only exact source excerpts are accepted as evidence.")
+                        .font(.callout)
+                }
+                SettingsLink { Text("Configure Provider and Model…") }
+            }
+        }
+    }
+
+    private func prepare() {
         message = nil
+        let profile = ModelProfile.saved(profiles).first { $0.kind == provider }
+        if provider != nil && (profile?.model.isEmpty ?? true) {
+            message = "Choose and save a model in Settings → Providers."
+            return
+        }
+        let plan = GenerationPlan(preset: preset, sources: inputs.compactMap(\.selection), provider: profile, enhanced: enhanced)
+        if provider == nil { generate(plan, authorization: nil); return }
+        do {
+            pending = try ModelRequest(plan, readings: Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.reading) }))
+        } catch { message = error.localizedDescription }
+    }
+
+    private func generate(_ plan: GenerationPlan, authorization: ModelRequest?) {
         progress = 0
-        let plan = GenerationPlan(preset: preset, sources: inputs.compactMap(\.selection))
         let readings = Dictionary(uniqueKeysWithValues: inputs.map { ($0.id, $0.reading) })
         busy = true
         job = Task {
             defer { job = nil; busy = false }
             do {
-                let result = try await StandardEngine().generate(plan, readings: readings) { value in
+                let engine = plan.engineForRequest(authorization)
+                let result = try await engine.generate(plan, readings: readings) { value in
                     Task { @MainActor in progress = value }
                 }
                 guard !result.blocks.isEmpty else {
@@ -284,5 +331,45 @@ struct ReviewerStudio: View {
             } catch is CancellationError { message = "Cancelled before any sections were ready." }
             catch { message = error.localizedDescription }
         }
+    }
+}
+
+extension GenerationPlan {
+    func engineForRequest(_ approved: ModelRequest?) -> any GenerationEngine {
+        if provider == nil { return StandardEngine() }
+        return ModelEngine(client: ProviderClient(), authorized: approved)
+    }
+}
+
+struct TransmissionReview: View {
+    let request: ModelRequest
+    let cancel: () -> Void
+    let send: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Authorize this request").font(.title2.bold())
+            Text("\(request.profile.kind.rawValue) · \(request.profile.model)").textSelection(.enabled)
+            Text(request.profile.endpoint).textSelection(.enabled)
+            Text(request.plan.enhanced == true ? "Enhanced · Supplemental explanations allowed" : "Source only")
+            Text("The text below will be sent once per section (\(request.plan.preset.sections.count) requests), with temporary IDs and generation settings. No original files or attachments.")
+            Text(request.profile.kind.local
+                 ? "Verify your local server uses a local model. It may forward requests."
+                 : "This sends document text to an external service. Its retention rules and usage fees apply.")
+                .foregroundStyle(.secondary)
+            ScrollView {
+                LazyVStack(alignment: .leading) {
+                    ForEach(request.segments) { segment in
+                        Text(segment.locator).font(.headline)
+                        Text(verbatim: segment.text).textSelection(.enabled)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack {
+                Button("Cancel", action: cancel)
+                Spacer()
+                Button("Authorize and Send", action: send).buttonStyle(.borderedProminent)
+            }
+        }.padding()
     }
 }

@@ -34,7 +34,7 @@ final class WorkspaceNavigation {
     }
 
     var locked: Bool {
-        if case .editor(let session) = page { return session.dirty || session.saving }
+        if case .editor(let session) = page { return session.dirty || session.saving || session.generating }
         return studioBusy
     }
 }

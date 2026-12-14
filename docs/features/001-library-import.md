@@ -39,4 +39,4 @@ Deletion requires confirmation. The repository rejects folders containing subfol
 
 Select a folder and choose Import Files with Command-I, or drop files into that folder's detail area. Both inputs use the same queue and destination capture. The queue shows per-file progress and outcomes. Cancel stops pending work while preserving completed imports. Retry affects only the selected failed or cancelled job and checks for duplicates again. Reuse keeps the existing copy in its current folder. Choose Import Again to create a separate managed copy in the selected folder.
 
-The sandbox grants read-only access to user-selected files. The service ends any security scope when copying stops. Folder contents show Imported separately from extraction, and unavailable originals are reported. No network entitlement is needed.
+The sandbox grants read-only access to user-selected files. The service ends any security scope when copying stops. Folder contents show Imported separately from extraction, and unavailable originals are reported. Imports stay offline. The outgoing network entitlement supports optional provider requests.
