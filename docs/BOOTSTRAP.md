@@ -27,11 +27,11 @@ xcodebuild -project App/macOS/specs.xcodeproj -scheme specs -configuration Debug
 
 For relevant SpecsCore changes, run essential tests with `swift test --package-path Packages/SpecsCore --filter <test>`, using the applicable test or suite name. Repository hygiene and PR title checks run in GitHub CI.
 
-The existing `bash scripts/test-macos.sh` suite is reserved for review. It runs SpecsCore tests, a clean unsigned build, and UI tests in a graphical login session. XCTest uses local ad-hoc signing for the runner. Use a fresh `SPECS_BUILD_ROOT` for its result bundle.
+The existing `bash scripts/test-macos.sh` suite runs deterministic tests and a clean unsigned build. The optional `--ui` mode adds UI tests for pre-release refinement in a graphical login session. XCTest uses local ad-hoc signing for the runner. Use a fresh `SPECS_BUILD_ROOT` for its result bundle.
 
 Package resolution uses the tracked relative local package reference (`../../Packages/SpecsCore`) and `Package.swift`. `xcodebuild -resolvePackageDependencies` resolved only local SpecsCore. With no remote dependencies Xcode generates no Package.resolved; no fabricated empty lockfile is committed. No user state, signing identity, private fixtures or build products belong in Git.
 
-See [M01-01 verification](M01_01_VERIFICATION.md) for results and deferred verification, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI activation belongs exclusively to M01-08. The macOS and release workflow templates remain inactive.
+See [M01-01 verification](M01_01_VERIFICATION.md) for results and deferred verification, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI runs the unsigned build and deterministic tests. The release workflow template remains inactive.
 
 ## Milestone boundary
 
