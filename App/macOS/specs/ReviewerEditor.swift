@@ -12,6 +12,7 @@ final class EditorSession {
     var selection: NSRange?
     var dirty = false
     var saving = false
+    var generating = false
     var failed = false
     var sources: [ManagedSource] = []
     var readings: [UUID: Reading] = [:]
@@ -89,7 +90,9 @@ struct ReviewerEditor: View {
     let folderName: String
     let back: () -> Void
     @State private var regeneration: Replacement?
-    @State private var regenerating = false
+    @State private var request: ModelRequest?
+    @State private var generation: Task<Void, Never>?
+    private var regenerating: Bool { session.generating }
     @State private var reference: ManagedSource?
     @State private var history: [Reviewer] = []
     @State private var restore: Reviewer?
@@ -101,6 +104,11 @@ struct ReviewerEditor: View {
                              selected: session.current.citation?.segmentID, backTitle: "Reviewer") {
                     jump(to: session.index)
                     reference = nil
+                }
+            } else if let request {
+                TransmissionReview(request: request, cancel: { self.request = nil }) {
+                    self.request = nil
+                    regenerate(authorization: request)
                 }
             } else if let regeneration {
                 comparison(regeneration)
@@ -185,7 +193,10 @@ struct ReviewerEditor: View {
             if let errorMessage { Text(errorMessage) }
             HStack {
                 controls
-                if regenerating { ProgressView().controlSize(.small) }
+                if regenerating {
+                    ProgressView().controlSize(.small)
+                    Button("Cancel") { generation?.cancel() }
+                }
                 Spacer()
                 if session.failed {
                     Button("Save failed · Retry") { Task { await session.flush() } }
@@ -194,12 +205,15 @@ struct ReviewerEditor: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if session.current.supplemental == true {
+                Text("Supplemental · Model explanation without source evidence").font(.caption.bold())
+            }
             if let citation = session.current.citation {
                 if let source = session.sources.first(where: { $0.id == citation.sourceID }),
                    let reading = session.readings[source.id], citation.resolve(in: reading) != nil {
                     Button("\(source.originalName) · \(citation.locator)", systemImage: "link") {
                         reference = source
-                    }.buttonStyle(.link).lineLimit(1)
+                    }.buttonStyle(.link).font(.caption).lineLimit(1).disabled(regenerating)
                     if session.current.edited { Text("Edited since extraction. Verify against the source.") }
                 } else { Text("Missing or unresolved reference · \(citation.locator)") }
             } else {
@@ -261,24 +275,34 @@ struct ReviewerEditor: View {
         session.document.blocks[...session.index].lastIndex { $0.section != nil }
     }
 
-    private func regenerate() {
+    private func regenerate(authorization: ModelRequest? = nil) {
         let blocks = session.document.blocks
         guard let start = sectionStart, let section = blocks[start].section,
-              let plan = session.document.plan else { return }
+              var plan = session.document.plan else { return }
         let end = blocks[(start + 1)...].firstIndex { $0.section != nil } ?? blocks.count
-        regenerating = true
         errorMessage = nil
-        Task {
-            defer { regenerating = false }
+        if plan.provider != nil {
+            plan.preset.sections = [section]
+            if authorization == nil {
+                do { request = try ModelRequest(plan, readings: session.readings) }
+                catch { errorMessage = error.localizedDescription }
+                return
+            }
+        }
+        session.generating = true
+        generation = Task { [plan] in
+            defer { session.generating = false; generation = nil }
             do {
-                let result = try await StandardEngine().generate(plan, readings: session.readings) { _ in }
+                let result = try await plan.engineForRequest(authorization).generate(plan, readings: session.readings) { _ in }
+                try Task.checkCancellation()
                 guard let first = result.blocks.firstIndex(where: { $0.section == section }), !result.partial else {
                     errorMessage = "No complete replacement available."
                     return
                 }
                 let last = result.blocks[(first + 1)...].firstIndex { $0.section != nil } ?? result.blocks.count
                 regeneration = Replacement(range: start..<end, original: Array(blocks[start..<end]), new: Array(result.blocks[first..<last]))
-            } catch { errorMessage = error.localizedDescription }
+            } catch is CancellationError { errorMessage = "Regeneration cancelled." }
+            catch { errorMessage = error.localizedDescription }
         }
     }
 

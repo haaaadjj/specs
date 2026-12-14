@@ -13,3 +13,9 @@ Cloud and local provider adapters, Keychain, capabilities, consent, grounded sch
 - source-only unsupported claims flagged/rejected.
 - enhanced supplemental labels.
 - Validate provider behavior with deterministic fixtures. Live provider checks require explicit authorization.
+
+## Provider workflow
+
+Standard remains offline. In Settings → Providers, save the API base URL and optional Keychain key, test the connection to retrieve model names, then select or enter a model and save. OpenRouter and OpenAI-compatible endpoints require HTTPS. Ollama and LM Studio accept loopback addresses only. Local servers can relay requests, so verify their configuration before sending private data.
+
+Studio and section regeneration require a new preview and authorization for every model job. The selected text (up to 48,000 UTF-8 bytes and 512 nonempty segments) is sent with temporary IDs and settings once per requested section. Narrow the range for smaller model contexts. Source-only accepts exact excerpts and uses local prompts for questions. Enhanced additions carry a Supplemental label. Check original context before relying on an excerpt.
