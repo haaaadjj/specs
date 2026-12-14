@@ -89,3 +89,20 @@ struct StandardEngineTests {
         #expect(try await reopened.history(for: saved.id).first?.blocks == detailed.blocks)
     }
 }
+
+extension StandardEngineTests {
+    @Test func cleanConceptsUseOriginalEvidence() async throws {
+        let source = ManagedSource(id: UUID(), folderID: UUID(), originalName: "Unit.pdf", type: .pdf,
+                                   contentHash: "abc", byteCount: 300, importedAt: Date(), availability: .imported)
+        let segment = Segment(sourceID: source.id, revision: "abc", locator: "Page 1",
+                              text: "Prepared by: Tutor\nSlide 1 of 4\nCopyright 2026\nEnergy is the\nability to work.\nEnergy is the ability to work.\n•")
+        let reading = Reading(segments: [segment], warning: nil)
+        var preset = Preset()
+        preset.sections = [.definitions, .questions]
+        let plan = GenerationPlan(preset: preset, sources: [SelectionSnapshot(source: source, segments: [segment])])
+        let result = try await StandardEngine().generate(plan, readings: [source.id: reading]) { _ in }
+        let notes = result.blocks.filter { $0.citation != nil }
+        #expect(notes.map(\.text) == ["Energy is the ability to work.", "How does the source define Energy?"])
+        #expect(notes.allSatisfy { $0.citation?.resolve(in: reading) == segment })
+    }
+}

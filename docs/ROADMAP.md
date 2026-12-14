@@ -20,7 +20,7 @@ First vertical slice (spans 0.1–0.2): synthetic PDF -> folder -> extract -> st
 
 ### Milestone 0.2 workflow
 
-Open a folder to process its managed sources. Search text or preview a locator there. Choose **Create Reviewer** to select folder contents, documents or inclusive ranges. Standard runs offline. It ranks distinct source lines, then selects one third, two thirds or all for focused, balanced or comprehensive coverage. Detail selects up to one, two or four sentences per passage. Labels and prompts support English and Filipino. Excerpts stay in their original language. Line coverage is a heuristic, not an accuracy score.
+Open a folder to process its managed sources. Search text or preview a locator there. Choose **Create Reviewer** to select folder contents, documents or inclusive ranges. Standard runs offline. It groups normalized passages by heading or subject and ranks topics, then selects one third, two thirds or all for focused, balanced or comprehensive coverage. Detail selects up to one, two or four sentences per passage. Labels and prompts support English and Filipino. Excerpts stay in their original language. Topic coverage is a heuristic, not an accuracy score.
 
 Save the preview as an editable draft. Use slash insertion, Cite, and the block controls to edit. History retains the last 20 saved revisions. Regeneration compares a section with a fresh extraction from its saved selection before explicit replacement. The original coverage report describes generation only.
 
