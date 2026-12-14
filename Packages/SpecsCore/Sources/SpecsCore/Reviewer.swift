@@ -37,7 +37,7 @@ public struct Block: Identifiable, Codable, Equatable, Sendable {
         }
     }
 
-    public let id: UUID
+    public fileprivate(set) var id: UUID
     public var kind: Kind
     public var text: String
     public var citation: Citation?
@@ -55,7 +55,7 @@ public struct Block: Identifiable, Codable, Equatable, Sendable {
 
 public struct Reviewer: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
-    public let folderID: UUID
+    public var folderID: UUID
     public var title: String
     public var blocks: [Block]
     public var version: Int
@@ -70,6 +70,18 @@ public struct Reviewer: Identifiable, Codable, Equatable, Sendable {
         self.blocks = blocks.isEmpty ? [Block()] : blocks
         version = 1
         revision = 0
+    }
+
+    public func duplicate() -> Reviewer {
+        let copies = blocks.map { original in
+            var block = original
+            block.id = UUID()
+            return block
+        }
+        var copy = Reviewer(folderID: folderID, title: title + " copy", blocks: copies)
+        copy.plan = plan
+        copy.report = report
+        return copy
     }
 
     public var text: String { blocks.map(\.text).joined(separator: "\n") }
