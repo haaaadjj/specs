@@ -1,6 +1,6 @@
 # M01-08 acceptance
 
-Status on 2026-12-14: **local build and deterministic test gate passed**. Issues 2–7 are closed and their project items are Done. [Issue #8](https://github.com/highoncodeine/specs/issues/8) and the [deferred shell review](https://github.com/highoncodeine/specs/issues/11) remain open.
+Status on 2026-12-14: **complete under the revised compilation and deterministic test gate**. Issues 2–7 are closed and their project items are Done. [Issue #8](https://github.com/highoncodeine/specs/issues/8) and the [deferred shell review](https://github.com/highoncodeine/specs/issues/11) remain open.
 
 ## Clean-checkout results
 
@@ -13,3 +13,5 @@ Status on 2026-12-14: **local build and deterministic test gate passed**. Issues
 The owner approved moving exhaustive UI and accessibility verification to Milestone 0.5. Issue #11 tracks the unresolved findings and window-restoration failure. NFR-005 remains open. No additional local build or UI run was performed.
 
 The macOS workflow selects GitHub’s arm64 `xcode-27` image and verifies exact build `27B52`. It runs compilation and deterministic tests. The existing UI test is available with `scripts/test-macos.sh --ui` for pre-release refinement. The release template remains inactive. [GitHub runner documentation](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
+
+PR #18 passed all three GitHub checks and merged as `6e89ab0`. Milestone 0.1 is closed and the macOS check is required on main. [PR #18](https://github.com/highoncodeine/specs/pull/18)

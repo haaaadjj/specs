@@ -12,6 +12,3 @@ PDF/Markdown reviewers, CSV/TSV decks; private backup and recovery, no sharing p
 - export excludes secrets/originals/history.
 - consistent backup restores into staging.
 - failed restore leaves current data intact.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.

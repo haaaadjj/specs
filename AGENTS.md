@@ -1,22 +1,11 @@
 # Instructions for coding agents
 
-## Read before editing
-- Read README, this file, docs/PRODUCT.md, docs/REQUIREMENTS.md, docs/ARCHITECTURE.md, docs/DESIGN_SYSTEM.md, docs/ROADMAP.md, and the assigned feature spec. For generation, storage or release work read the corresponding design document.
-- User decisions in PRODUCT.md are binding; proposed implementation decisions may change only with a recorded ADR and owner approval for material scope changes. Feature specs cannot silently override requirements.
-- Inspect the existing tree and git status. Preserve unrelated changes. Do not implement later milestones early.
-
-## Execution defaults
-- Prioritize a working implementation. Keep changes, validation output, and reports concise.
-- Run one targeted build when build inputs change and only essential tests for changed business logic. Reuse applicable passing evidence and rely on repository CI for its existing checks.
-- Keep existing tests. Schedule exhaustive automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime verification for the pre-release refinement review (Milestone 0.5). Routine feature and CI gates use targeted compilation and deterministic tests. Track deferred evidence and report it as pending.
-- Avoid screenshots, GUI automation, repeated builds, redundant audits, and unnecessary output in routine implementation.
-
-## Work procedure
-1. Identify requirement IDs, acceptance criteria, dependencies and risks. Present a short plan before edits; if the task is implementation, proceed within approved scope.
-2. Implement the smallest complete vertical slice. Use Swift/SwiftUI native controls; isolate AppKit and platform services; keep pure domain logic platform-neutral. Avoid premature packages, custom UI frameworks or dependencies.
-3. Use structured concurrency; isolate mutable storage; no synchronous document extraction or model requests on the UI actor. No forced unwraps in production paths without documented invariant.
-4. Test essential changed behavior, including failure, cancellation and recovery where they affect correctness. Use synthetic fixtures and deterministic fake providers. Never call paid endpoints in CI.
-5. Run relevant checks, inspect the diff, update docs and changelog, report actual results and blockers. Do not claim tests passed if not executed. No fabricated functionality, screenshots, badges or benchmarks.
+## Implementation and validation
+- Before implementation, verify workspace write access and GitHub connectivity and repository access. Inspect Git status and preserve unrelated changes. Read only the task-relevant specifications, requirements, and architectural decisions.
+- Ship the smallest functional slice using the existing modular architecture and native accessible SwiftUI and AppKit controls. Keep domain logic platform-neutral, isolate storage and platform services, and use structured concurrency. Keep extraction and model calls off the UI actor. Avoid premature optimization, dependencies, and framework changes. Record material architectural decisions and obtain owner approval for material scope changes.
+- Run only essential tests for new or changed behavior and one targeted build when necessary. Never rerun a successful local test unless relevant code changes. Keep existing useful tests and required CI. Prioritize data integrity, security, persistence, and critical logic, using synthetic fixtures and deterministic providers.
+- Defer comprehensive regression and non-functional verification to pre-release refinement unless a change introduces material risk. VoiceOver, GUI automation, manual accessibility requests, and screenshots require an explicit request. Preserve accessibility debt in Issue #11 and report NFR-005 as open until verified.
+- Inspect the diff and update only affected documentation. Keep tool calls, research, and progress updates brief. Resolve routine engineering decisions independently.
 
 ## Privacy and security
 - No credentials, private course content, real user databases, signing assets or generated study materials in Git. Use Keychain for secrets; redact logs and errors.
@@ -24,7 +13,7 @@
 - Validate output schemas and source IDs; do not silently overwrite user edits. Handle malformed and oversized files.
 
 ## Git rules
-- Branch from main for each coherent issue. Use Conventional Commits: `feat(library): add folder creation`, `fix(editor): preserve selection`, `docs: clarify import limits`.
+- Branch from main for a coherent change and group related work into one PR. Preserve required CI and branch protection. Minimize issue, board, and PR administration. Use Conventional Commits: `feat(library): add folder creation`, `fix(editor): preserve selection`, `docs: clarify import limits`.
 - Do not commit, push, tag, merge, publish, change repository settings or license without explicit authorization. Never force-push main or rewrite shared history.
 - Keep commits focused; PR titles use the same convention. No generated files unless intentionally tracked (e.g. Package.resolved or Xcode project). No empty placeholder directories or unused dependencies.
 

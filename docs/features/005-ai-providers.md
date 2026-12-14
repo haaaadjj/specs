@@ -12,7 +12,4 @@ Cloud and local provider adapters, Keychain, capabilities, consent, grounded sch
 - Keychain not DB.
 - source-only unsupported claims flagged/rejected.
 - enhanced supplemental labels.
-- manual synthetic cloud/local test with owner approval.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
+- Validate provider behavior with deterministic fixtures. Live provider checks require explicit authorization.

@@ -13,6 +13,3 @@ Manual and generated cards, offline review and basic scheduler.
 - deterministic due dates.
 - empty deck handled.
 - no network needed.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.

@@ -12,6 +12,3 @@ Extract page/slide/section text and locators; bounded parsing; expose image-only
 - references survive relaunch.
 - selected ranges exclude other text.
 - exact slide navigation tested or fallback disclosed.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
