@@ -17,3 +17,11 @@ Implementation breakdown: [Milestone 0.1 tasks and acceptance criteria](MILESTON
 Milestone 0.1 is **complete**. M01-08 passed the compilation and deterministic test gate. Exhaustive UI and accessibility verification is tracked for Milestone 0.5 in Issue #11. [M01-08 verification](M01_08_VERIFICATION.md)
 
 First vertical slice (spans 0.1–0.2): synthetic PDF -> folder -> extract -> standard reviewer -> edit -> reopen. Do not wait for AI to test product value. Later: practice exams, expanded OCR/diagrams/math, PDF toolkit, analytics, iOS and optional paid add-ons. No in-app GitHub integration or workspace sharing planned.
+
+### Milestone 0.2 workflow
+
+Open a folder to process its managed sources. Search text or preview a locator there. Choose **Reviewers → Reviewer Studio** to select folder contents, documents or inclusive ranges. Standard runs offline. It ranks distinct source lines, then selects one third, two thirds or all for focused, balanced or comprehensive coverage. Detail selects up to one, two or four sentences per passage. Labels and prompts support English and Filipino. Excerpts stay in their original language. Line coverage is a heuristic, not an accuracy score.
+
+Save the preview as an editable draft. Use slash insertion, Cite, and the block controls to edit. History retains the last 20 saved revisions. Regeneration compares a section with a fresh extraction from its saved selection before explicit replacement. The original coverage report describes generation only.
+
+The synthetic science fixture checks selected passages, exclusions, PDF and text locators, ordered sections, breadth, detail and saved edits against the accuracy, coverage, grounding and organization criteria. Clarity and usefulness still need student feedback. No numeric quality score is claimed. Scanned pages, equations, diagrams and exact slide jumps remain outside digital extraction. Pre-release verification remains tracked in Issue #11.

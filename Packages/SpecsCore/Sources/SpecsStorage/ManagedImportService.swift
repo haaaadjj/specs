@@ -365,3 +365,17 @@ extension ManagedImportService {
         return next
     }
 }
+
+extension ManagedImportService {
+    public func presets() throws -> [Preset] {
+        try database().query("SELECT snapshot FROM preset ORDER BY rowid DESC") { row in
+            let json = SQLiteConnection.text(row, at: 0) ?? ""
+            return try JSONDecoder().decode(Preset.self, from: Data(json.utf8))
+        }
+    }
+
+    public func storePreset(_ preset: Preset) throws {
+        let snapshot = String(decoding: try JSONEncoder().encode(preset), as: UTF8.self)
+        try database().execute("INSERT INTO preset VALUES (?, ?)", [.init(preset.id), .text(snapshot)])
+    }
+}
