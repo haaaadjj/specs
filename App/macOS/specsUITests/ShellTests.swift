@@ -16,7 +16,7 @@ final class ShellTests: XCTestCase {
         let libraryTitle = library.title
         let emptyTitle = library.staticTexts["Your library is empty"]
         let emptyDescription = library.staticTexts.containing(
-            NSPredicate(format: "value CONTAINS %@", "does not support adding materials yet")
+            NSPredicate(format: "value CONTAINS %@", "Create a folder to organize and import materials.")
         ).firstMatch
         XCTAssertTrue(emptyTitle.exists)
         XCTAssertTrue(emptyDescription.exists)
