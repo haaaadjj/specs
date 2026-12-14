@@ -1,4 +1,5 @@
 import SpecsCore
+import SpecsStorage
 import SwiftUI
 
 struct LibraryView: View {
@@ -23,6 +24,7 @@ struct LibraryView: View {
     }
 
     let repository: any FolderRepository
+    @State private var imports: LibraryImports
     @State private var selection: Destination? = .library
     @State private var folders: [LibraryFolder] = []
     @State private var recentlyDeleted: [LibraryFolder] = []
@@ -35,6 +37,13 @@ struct LibraryView: View {
     @State private var failure: String?
     @State private var loaded = false
     @State private var busy = false
+    @State private var showingFilePicker = false
+    @State private var importDestination: UUID?
+
+    init(repository: any FolderRepository, importService: ManagedImportService) {
+        self.repository = repository
+        _imports = State(initialValue: LibraryImports(service: importService))
+    }
 
     private var selectedFolder: LibraryFolder? {
         guard case .folder(let id) = selection else { return nil }
@@ -59,11 +68,24 @@ struct LibraryView: View {
         } detail: {
             detail
                 .navigationTitle(selectedFolder?.name ?? "Library")
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard !urls.isEmpty, let folder = selectedFolder else { return false }
+                    imports.enqueue(urls, in: folder.id)
+                    return true
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !imports.queue.jobs.isEmpty { LibraryImportPanel(imports: imports) }
+                }
                 .toolbar {
                     Button("New Folder", systemImage: "folder.badge.plus") { begin(.create, folder: selectedFolder) }
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                         .disabled(!loaded || busy)
                     if let folder = selectedFolder {
+                        Button("Import Files", systemImage: "square.and.arrow.down") {
+                            importDestination = folder.id
+                            showingFilePicker = true
+                        }
+                        .keyboardShortcut("i", modifiers: .command)
                         Menu("Folder Actions", systemImage: "ellipsis.circle") { folderActions(folder) }
                             .disabled(!loaded || busy)
                     }
@@ -81,6 +103,18 @@ struct LibraryView: View {
         }
         .frame(minWidth: 640, minHeight: 420)
         .task { run {} }
+        .task(id: selectedFolder?.id) {
+            if let folder = selectedFolder { await imports.load(folder.id) }
+        }
+        .fileImporter(isPresented: $showingFilePicker, allowedContentTypes: LibraryImports.fileTypes,
+                      allowsMultipleSelection: true) { result in
+            guard let destination = importDestination else { return }
+            importDestination = nil
+            switch result {
+            case .success(let urls): imports.enqueue(urls, in: destination)
+            case .failure: failure = ManagedImportError.sourceUnavailable.localizedDescription
+            }
+        }
         .sheet(item: $edit) { operation in
             VStack(alignment: .leading, spacing: 16) {
                 Text(operation.title).font(.headline)
@@ -139,13 +173,44 @@ struct LibraryView: View {
                     Button("Try Again") { run {} }
                 }
             }
-        } else if selectedFolder != nil {
-            ContentUnavailableView("No materials in this folder", systemImage: "folder")
+        } else if let folder = selectedFolder {
+            if let error = imports.statusError {
+                ContentUnavailableView {
+                    Label("Materials Unavailable", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Try Again") { Task { await imports.load(folder.id) } }
+                }
+            } else if let sources = imports.catalog[folder.id] {
+                if sources.isEmpty {
+                    ContentUnavailableView {
+                        Label("No materials in this folder", systemImage: "folder")
+                    } description: {
+                        Text("Choose Import Files or drop supported files here.")
+                    }
+                } else {
+                    List(sources) { source in
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text(source.originalName)
+                                Text(source.availability == .imported ? "Imported · Extraction not available yet" : "Original Missing")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "doc")
+                        }
+                    }
+                }
+            } else {
+                ProgressView("Opening Folder…")
+            }
         } else if folders.isEmpty {
             ContentUnavailableView {
                 Label("Your library is empty", systemImage: "books.vertical")
             } description: {
-                Text("Create a folder to organize your library. This version does not support adding materials yet.")
+                Text("Create a folder to organize and import materials.")
                     .foregroundStyle(.primary)
             }
             .accessibilityIdentifier("library.empty")

@@ -1,6 +1,6 @@
 # Native shell development
 
-M01-01 implements only the native app shell and shared core. Open `App/macOS/specs.xcodeproj`, select the shared `specs` scheme and run on My Mac. The app bundle identifier is `dev.highoncodeine.specs`. The Library empty state and appearance Settings are functional; adding materials is not available.
+Open `App/macOS/specs.xcodeproj`, select the shared `specs` scheme and run on My Mac. The app bundle identifier is `dev.highoncodeine.specs`. Create or select a Library folder, then use Import Files or drop supported local files into the folder. Imported files stay local and are not yet available for extraction.
 
 ## Verified development toolchain
 
@@ -33,6 +33,6 @@ Package resolution uses the tracked relative local package reference (`../../Pac
 
 See [M01-01 verification](M01_01_VERIFICATION.md) for results and deferred verification, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI activation belongs exclusively to M01-08. The macOS and release workflow templates remain inactive.
 
-## Next task boundary
+## Milestone boundary
 
-M01-02 is the storage migration/recovery spike and requires a separate assignment. Do not implement persistence, folder CRUD, import, editor/extraction spikes or providers as part of the shell. [Milestone 0.1](MILESTONE_0_1.md) stays open until all its tasks and exit gates pass.
+[Milestone 0.1](MILESTONE_0_1.md) stays open until its acceptance gate passes. Production extraction, search, reviewer editing, and provider work remain later milestones.

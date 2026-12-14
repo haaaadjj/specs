@@ -2,7 +2,7 @@
 
 A native, local-first study workspace for students. Turn lecture materials into customizable reviewers and flashcards, with or without generative AI.
 
-**Status:** The M01-01 native macOS shell has functional Library navigation and appearance Settings. Adding materials and distribution are later milestones.
+**Status:** The native macOS app supports persistent folders and local managed import. Extraction and distribution are later milestones.
 
 ## Planned capabilities
 

@@ -5,6 +5,7 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 ## [Unreleased]
 
 ### Added
+- Native file picker and Finder drop for the selected folder, with import progress, cancellation, duplicate choices, and per-file retry.
 - Bounded managed import with explicit duplicate choices, atomic original promotion, and storage recovery.
 - Native persistent folder creation, rename, move, and confirmed empty-folder deletion with in-session recovery.
 - M01-01 native SwiftUI library shell and Settings, local platform-neutral SpecsCore package, shared Xcode scheme and deterministic core/UI tests.

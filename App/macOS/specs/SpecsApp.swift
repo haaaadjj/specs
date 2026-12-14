@@ -6,6 +6,9 @@ import SpecsStorage
 struct SpecsApp: App {
     @AppStorage("appearance") private var storedAppearance = AppearancePreference.system.rawValue
     private let repository = SQLiteFolderRepository()
+    private let importService = ManagedImportService(
+        libraryDirectory: URL.applicationSupportDirectory.appending(path: "specs", directoryHint: .isDirectory)
+    )
 
     private var colorScheme: ColorScheme? {
         switch AppearancePreference(storedValue: storedAppearance) {
@@ -17,7 +20,7 @@ struct SpecsApp: App {
 
     var body: some Scene {
         Window("specs", id: "library") {
-            LibraryView(repository: repository)
+            LibraryView(repository: repository, importService: importService)
                 .preferredColorScheme(colorScheme)
                 .background(WindowContentAccessibilityLabel(label: "Library workspace"))
         }
