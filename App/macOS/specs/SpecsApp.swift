@@ -1,9 +1,11 @@
 import SwiftUI
 import SpecsCore
+import SpecsStorage
 
 @main
 struct SpecsApp: App {
     @AppStorage("appearance") private var storedAppearance = AppearancePreference.system.rawValue
+    private let repository = SQLiteFolderRepository()
 
     private var colorScheme: ColorScheme? {
         switch AppearancePreference(storedValue: storedAppearance) {
@@ -15,7 +17,7 @@ struct SpecsApp: App {
 
     var body: some Scene {
         Window("specs", id: "library") {
-            LibraryView()
+            LibraryView(repository: repository)
                 .preferredColorScheme(colorScheme)
                 .background(WindowContentAccessibilityLabel(label: "Library workspace"))
         }
