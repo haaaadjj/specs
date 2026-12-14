@@ -24,4 +24,4 @@ Use the sandbox's Application Support directory with a private `specs` root. Sto
 | Committed row with missing or invalid original | Preserve metadata and report a recoverable missing-original state. Exclude it from ready reads. |
 | Database cannot be read or uses a future schema | Stop reconciliation and writes. Preserve the entire directory for recovery. |
 
-Validate the staged copy before promotion. Promote atomically and commit metadata only after the managed copy exists. On a write error, confirm the commit state before compensation. Leave ambiguous copies for reconciliation. Folder operations, managed import, full-text search, and backup implementation remain in their assigned tasks.
+Validate the staged copy before promotion. Promote atomically and commit metadata only after the managed copy exists. On a write error, confirm the commit state before compensation. Leave ambiguous copies for reconciliation. M01-04 implements these rules with a library-scoped writer lock, the initial folder table, and a version 2 source migration. Full-text search and backup implementation remain in their assigned tasks.
