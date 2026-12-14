@@ -8,13 +8,16 @@ final class ShellTests: XCTestCase {
 
     func testLaunchAndKeyboardSettings() throws {
         let app = XCUIApplication()
+        app.launchEnvironment["SPECS_UI_TEST_LIBRARY_ID"] = UUID().uuidString
         app.launch()
         defer { app.terminate() }
 
         let library = app.windows["library"]
         XCTAssertTrue(library.waitForExistence(timeout: 10))
         let libraryTitle = library.title
-        let emptyTitle = library.staticTexts["Your library is empty"]
+        let emptyTitle = library.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Your library is empty", "Your library is empty")
+        ).firstMatch
         let emptyDescription = library.staticTexts.containing(
             NSPredicate(format: "value CONTAINS %@", "Create a folder to organize and import materials.")
         ).firstMatch
@@ -48,6 +51,7 @@ final class ShellTests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
         XCTAssertTrue(library.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        print("Verified isolated Library launch, empty state, sidebar shortcut, and Light selection")
         try auditAccessibility(in: app, context: "Library, Light")
 
         // Keep the Library scene open while taking it offscreen for the Settings audits.
@@ -78,6 +82,7 @@ final class ShellTests: XCTestCase {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         selectAppearance("System", picker: picker, in: app)
+        print("Verified Settings picker values Light, Dark, and System")
     }
 
     private func selectAppearance(_ appearance: String, picker: XCUIElement, in app: XCUIApplication) {

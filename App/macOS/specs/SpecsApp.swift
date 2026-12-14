@@ -5,10 +5,26 @@ import SpecsStorage
 @main
 struct SpecsApp: App {
     @AppStorage("appearance") private var storedAppearance = AppearancePreference.system.rawValue
-    private let repository = SQLiteFolderRepository()
-    private let importService = ManagedImportService(
-        libraryDirectory: URL.applicationSupportDirectory.appending(path: "specs", directoryHint: .isDirectory)
-    )
+    private let repository: SQLiteFolderRepository
+    private let importService: ManagedImportService
+
+    init() {
+        let directory = Self.libraryDirectory()
+        repository = SQLiteFolderRepository(libraryDirectory: directory)
+        importService = ManagedImportService(libraryDirectory: directory)
+    }
+
+    private static func libraryDirectory() -> URL {
+        let support = URL.applicationSupportDirectory
+        #if DEBUG
+        if let value = ProcessInfo.processInfo.environment["SPECS_UI_TEST_LIBRARY_ID"],
+           let id = UUID(uuidString: value) {
+            return support.appending(path: "specs-ui-tests", directoryHint: .isDirectory)
+                .appending(path: id.uuidString, directoryHint: .isDirectory)
+        }
+        #endif
+        return support.appending(path: "specs", directoryHint: .isDirectory)
+    }
 
     private var colorScheme: ColorScheme? {
         switch AppearancePreference(storedValue: storedAppearance) {

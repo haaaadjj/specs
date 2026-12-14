@@ -1,4 +1,4 @@
-# INACTIVE: move to .github/workflows only after a shared scheme and tests exist.
+# INACTIVE: move to .github/workflows only after the M01-08 local gate passes.
 name: macOS
 on:
   push:
@@ -8,10 +8,16 @@ permissions:
   contents: read
 jobs:
   build-and-test:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: bash scripts/test-macos.sh
+      - name: Build and test with Xcode 27.2
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+        run: |
+          test -x "$DEVELOPER_DIR/usr/bin/xcodebuild"
+          xcodebuild -version | grep -Fx 'Build version 27B52'
+          bash scripts/test-macos.sh
