@@ -2,7 +2,7 @@
 
 Deliver the functional change first. Run one targeted build for changes to build inputs and essential tests for changed business logic. Reuse relevant passing results and keep existing tests and repository CI checks.
 
-Run automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime checks at the applicable milestone or release review. Record deferred work and its tracker in the task evidence. Avoid screenshots, routine GUI automation, repeated builds and audits, and verbose output.
+Run automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime checks at the pre-release refinement review (Milestone 0.5). Record deferred work and its tracker in the task evidence. Avoid screenshots, routine GUI automation, repeated builds and audits, and verbose output.
 
 - Unit: folder cycles, path safety, normalization, parser limits, stable source IDs, deterministic extraction, template assembly, scheduling, export quoting, migrations.
 - Integration: temporary SQLite and managed directory, interrupted imports, duplicate handling, reference invalidation, backup/restore, provider mocks (timeouts, malformed schema, rate limits, cancellation, retry), no-network standard path.

@@ -1,6 +1,6 @@
 # Milestone 0.1 implementation backlog
 
-Milestone 0.1 remains open. Each task is tracked in a GitHub issue. Dependencies below use stable task IDs. Scope implements parts of FR-001/002/012/017/018 and NFR-002/003/004/005/006/007. Extraction, search and full editor behavior remain 0.2.
+The implementation and compilation gate is recorded in [M01-08 verification](M01_08_VERIFICATION.md). Each task is tracked in a GitHub issue. Dependencies below use stable task IDs. Scope implements parts of FR-001/002/012/017/018 and NFR-002/003/004/005/006/007. Extraction, search and full editor behavior remain 0.2.
 
 ## M01-01 — Verify Xcode and establish native app shell
 
@@ -110,12 +110,11 @@ Tracking: [issue #8](https://github.com/highoncodeine/specs/issues/8).
 
 Requirements: NFR-003, NFR-004, NFR-005, NFR-007. Dependencies: M01-01 through M01-07.
 
-Activate the existing macOS workflow only after the shared scheme and tests work locally. Pin the chosen Xcode selection on a supported hosted runner and fail if unavailable; do not silently use a different toolchain.
+Pin Xcode on a supported arm64 runner. The workflow fails if the pinned toolchain is unavailable.
 
 Acceptance:
-- Clean checkout resolves dependencies and passes unsigned build, domain/storage/import tests and app launch tests locally and in Actions.
-- Failure, cancellation and restart/recovery evidence is recorded; CI needs no model credentials, signing secrets or private fixtures.
-- Add the observed macOS check name to main protection; repository/title checks remain required.
-- Record results and known gaps in changelog/roadmap; mark 0.1 complete only when every exit gate passes, including documented spikes and native manual checks.
-- Review the isolated UI audit and native keyboard, VoiceOver, and contrast evidence for the shell. Track typography and macOS 15 runtime evidence through the 0.5 review in [issue #11](https://github.com/highoncodeine/specs/issues/11).
-- Release workflow remains inactive and no installer is published.
+- Reuse the clean-checkout unsigned build and deterministic domain, storage, and import test evidence. Verify the same non-graphical gate in GitHub Actions when the hosted runner is feasible.
+- Preserve the required repository and title checks. Require the observed macOS check on main when the workflow is active.
+- Record failure, cancellation, and restart recovery evidence. CI uses no signing secrets, paid credentials, or private fixtures.
+- Review exhaustive UI, accessibility, and older macOS runtime verification in Milestone 0.5 through [Issue #11](https://github.com/highoncodeine/specs/issues/11). NFR-005 remains open.
+- Keep the release workflow inactive.

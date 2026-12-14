@@ -8,7 +8,7 @@
 ## Execution defaults
 - Prioritize a working implementation. Keep changes, validation output, and reports concise.
 - Run one targeted build when build inputs change and only essential tests for changed business logic. Reuse applicable passing evidence and rely on repository CI for its existing checks.
-- Keep existing tests. Schedule automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime verification at the applicable milestone or release review. Track deferred evidence and report it as pending.
+- Keep existing tests. Schedule exhaustive automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime verification for the pre-release refinement review (Milestone 0.5). Routine feature and CI gates use targeted compilation and deterministic tests. Track deferred evidence and report it as pending.
 - Avoid screenshots, GUI automation, repeated builds, redundant audits, and unnecessary output in routine implementation.
 
 ## Work procedure

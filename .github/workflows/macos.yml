@@ -1,4 +1,3 @@
-# INACTIVE: move to .github/workflows only after the M01-08 local gate passes.
 name: macOS
 on:
   push:
@@ -7,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build-and-test:
+  macos-build-and-test:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
