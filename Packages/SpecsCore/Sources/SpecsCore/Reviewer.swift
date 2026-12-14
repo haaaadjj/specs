@@ -41,6 +41,7 @@ public struct Block: Identifiable, Codable, Equatable, Sendable {
     public var kind: Kind
     public var text: String
     public var citation: Citation?
+    public var section: StudySection?
     public var edited: Bool
 
     public init(_ kind: Kind = .text, text: String? = nil, citation: Citation? = nil) {
@@ -58,6 +59,8 @@ public struct Reviewer: Identifiable, Codable, Equatable, Sendable {
     public var title: String
     public var blocks: [Block]
     public var version: Int
+    public var plan: GenerationPlan?
+    public var report: [String]?
     public var revision: Int
 
     public init(folderID: UUID, title: String = "Untitled Reviewer", blocks: [Block] = [Block()]) {

@@ -6,6 +6,8 @@ import SwiftUI
 struct ReviewerShelf: View {
     let folder: LibraryFolder
     let service: ManagedImportService
+    @State private var studio = false
+    @State private var generated: Reviewer?
     @State private var items: [Reviewer] = []
     @State private var opened: Reviewer?
     @State private var query = ""
@@ -17,6 +19,7 @@ struct ReviewerShelf: View {
             HStack {
                 Text("Reviewers · \(folder.name)").font(.headline)
                 Spacer()
+                Button("Reviewer Studio") { studio = true }
                 Button("New Reviewer") { opened = Reviewer(folderID: folder.id) }
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -34,6 +37,12 @@ struct ReviewerShelf: View {
         }
         .frame(minWidth: 640, minHeight: 400).padding()
         .task { await refresh() }
+        .sheet(isPresented: $studio, onDismiss: {
+            opened = generated
+            generated = nil
+        }) {
+            ReviewerStudio(folder: folder, service: service) { generated = $0 }
+        }
         .sheet(item: $opened, onDismiss: { Task { await refresh() } }) { reviewer in
             ReviewerEditor(session: EditorSession(reviewer, service: service))
         }
@@ -128,6 +137,8 @@ final class EditorSession {
 
 struct ReviewerEditor: View {
     @State var session: EditorSession
+    @State private var regeneration: Replacement?
+    @State private var regenerating = false
     @State private var reference: ManagedSource?
     @State private var history: [Reviewer] = []
     @State private var restore: Reviewer?
@@ -160,6 +171,18 @@ struct ReviewerEditor: View {
                 }.disabled(session.saving)
             }
             controls
+            if session.document.plan != nil {
+                HStack {
+                    if let report = session.document.report {
+                        Menu("Original Coverage") {
+                            ForEach(report.indices, id: \.self) { i in Text(report[i]) }
+                        }
+                    }
+                    Button("Regenerate Section…") { regenerate() }
+                        .disabled(regenerating || sectionStart == nil)
+                    if regenerating { ProgressView().controlSize(.small) }
+                }
+            }
             Divider()
             BlockText(session: session)
             Divider()
@@ -179,6 +202,31 @@ struct ReviewerEditor: View {
         .frame(minWidth: 800, minHeight: 500).padding()
         .interactiveDismissDisabled(session.dirty || session.saving)
         .task { await versions(); await session.loadSources() }
+        .sheet(item: $regeneration) { proposal in
+            VStack(alignment: .leading) {
+                Text("Replace this entire section, including your edits?").font(.headline)
+                HStack {
+                    ScrollView { Text(proposal.original.map(\.text).joined(separator: "\n")) }
+                    Divider()
+                    ScrollView { Text(proposal.new.map(\.text).joined(separator: "\n")) }
+                }
+                HStack {
+                    Button("Cancel") { regeneration = nil }.keyboardShortcut(.cancelAction)
+                    Button("Replace Section", role: .destructive) {
+                        var blocks = session.document.blocks
+                        guard proposal.range.upperBound <= blocks.count,
+                              Array(blocks[proposal.range]) == proposal.original else {
+                            errorMessage = "This section changed. Generate a new preview."
+                            regeneration = nil
+                            return
+                        }
+                        blocks.replaceSubrange(proposal.range, with: proposal.new)
+                        session.apply(blocks, at: proposal.range.lowerBound)
+                        regeneration = nil
+                    }
+                }
+            }.padding().frame(width: 680, height: 440)
+        }
         .sheet(item: $reference) { source in
             if let reading = session.readings[source.id] {
                 SourceReader(source: source, reading: reading, service: session.service,
@@ -191,6 +239,38 @@ struct ReviewerEditor: View {
                 session.document.title = old.title
                 session.apply(old.blocks, at: 0)
             }
+        }
+    }
+
+    private struct Replacement: Identifiable {
+        let id = UUID()
+        let range: Range<Int>
+        let original: [Block]
+        let new: [Block]
+    }
+
+    private var sectionStart: Int? {
+        session.document.blocks[...session.index].lastIndex { $0.section != nil }
+    }
+
+    private func regenerate() {
+        let blocks = session.document.blocks
+        guard let start = sectionStart, let section = blocks[start].section,
+              let plan = session.document.plan else { return }
+        let end = blocks[(start + 1)...].firstIndex { $0.section != nil } ?? blocks.count
+        regenerating = true
+        errorMessage = nil
+        Task {
+            defer { regenerating = false }
+            do {
+                let result = try await StandardEngine().generate(plan, readings: session.readings) { _ in }
+                guard let first = result.blocks.firstIndex(where: { $0.section == section }), !result.partial else {
+                    errorMessage = "No complete replacement available."
+                    return
+                }
+                let last = result.blocks[(first + 1)...].firstIndex { $0.section != nil } ?? result.blocks.count
+                regeneration = Replacement(range: start..<end, original: Array(blocks[start..<end]), new: Array(result.blocks[first..<last]))
+            } catch { errorMessage = error.localizedDescription }
         }
     }
 
