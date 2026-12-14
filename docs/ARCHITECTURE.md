@@ -22,7 +22,7 @@ Domain/use cases depend on protocols, not UI or concrete providers. Composition 
 - StudyScheduler: pure deterministic date/rating logic.
 - Exporter: formats independent of editing UI, native printing/PDF pipeline, safe CSV quoting.
 
-SQLite via GRDB is proposed after dependency and migration spike. Use SPM, commit app Package.resolved, document any third-party dependency/license. Store in Application Support with Keychain secrets. No service server. Use sandbox-compatible user-selected file access and outbound network only as needed.
+Use system SQLite behind the actor-owned repository selected in [ADR 0004](adr/0004-library-storage.md). Use SPM and track app Package.resolved when a remote dependency is introduced. Document third-party dependencies and licenses. Store in Application Support with Keychain secrets. No service server. Use sandbox-compatible user-selected file access and outbound network only as needed.
 
 ## ADR process
-Record alternatives, tradeoffs, decision, status and date in docs/adr. Resolve editor approach, database, OS/toolchain, signing and license before dependent implementation. See [ADR 0001](adr/0001-baseline.md) and [ADR 0002](adr/0002-bootstrap-boundaries.md). The implemented shell boundary is recorded in [ADR 0003](adr/0003-native-shell.md). Storage/editor/parser decisions remain pending the named 0.1 spikes; the architecture direction is established, not their implementation.
+Record alternatives, tradeoffs, decision, status and date in docs/adr. Resolve editor approach, database, OS/toolchain, signing and license before dependent implementation. See [ADR 0001](adr/0001-baseline.md), [ADR 0002](adr/0002-bootstrap-boundaries.md), and [ADR 0003](adr/0003-native-shell.md). Editor and parser decisions remain gated by their 0.1 spikes.

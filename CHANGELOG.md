@@ -14,6 +14,7 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 - Used the native menu picker style and the default system text color in appearance Settings.
 
 ### Changed
+- Selected system SQLite for the local library after a synthetic migration and interrupted-write recovery spike.
 - Adopted implementation-first validation and moved the remaining shell accessibility and macOS 15 runtime checks to milestone and release reviews.
 - Recorded owner approval and verified closure of Milestone 0.0; later implementation gates remain in place.
 - Switched title validation to permission-free pull_request events after hosted policy rejected pull_request_target.

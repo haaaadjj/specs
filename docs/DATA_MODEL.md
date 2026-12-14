@@ -2,6 +2,8 @@
 
 Use UUID identifiers, explicit schema version, foreign keys and transaction boundaries; timestamps UTC, stable ordering independent of title. Define exact migrations at implementation.
 
+[ADR 0004](adr/0004-library-storage.md) records the selected SQLite adapter, directory layout, migration rules, and reconciliation states.
+
 | Entity | Fields / relationships |
 |---|---|
 | Folder | id, parentID?, name, sortOrder, timestamps |
