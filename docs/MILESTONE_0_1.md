@@ -16,7 +16,7 @@ Acceptance:
 - Shared scheme and package resolution are tracked; no user state or signing identity is committed.
 - Verify a meaningful core invariant and pass the required repository CI checks.
 
-The owner approved deferring further UI automation, audits, VoiceOver, keyboard-only picker, typography, and macOS 15 runtime verification on 2026-12-14. [Issue #11](https://github.com/highoncodeine/specs/issues/11) tracks the remaining M01-08 and 0.5 review work. NFR-005 remains open.
+The owner approved deferring further UI automation, audits, VoiceOver, keyboard-only picker, typography, and macOS 15 runtime verification on 2026-12-14. [Issue #11](https://github.com/highoncodeine/specs/issues/11) tracks the remaining 0.5 review work. NFR-005 remains open.
 
 ## M01-02 — Decide storage through migration and recovery spike
 
@@ -44,7 +44,7 @@ Acceptance:
 - Folder CRUD and stable ordering survive relaunch; empty/invalid names receive actionable feedback.
 - Reject self-parenting, cycles and missing parents with deterministic tests.
 - Define and test the nonempty-folder deletion policy, confirmation and recovery; never silently destroy source/reviewer content.
-- Storage failures leave UI/data consistent; keyboard, undo/recovery and VoiceOver paths are checked.
+- Storage failures leave UI and data consistent, and folder recovery preserves the original identity and order.
 
 ## M01-04 — Implement bounded managed import service
 
@@ -74,7 +74,7 @@ Acceptance:
 - Progress, cancel, duplicate prompt, failed import and retry work without blocking typing/navigation.
 - Scope access ends on success, failure and cancellation; no extra broad filesystem entitlement.
 - Missing permission, disk failure and partial batch success have actionable UI states; retry never duplicates successful items silently.
-- Native keyboard/VoiceOver and no-network manual checks use synthetic files.
+- Import works offline and needs only user-selected read access.
 
 ## M01-06 — Validate TextKit block editing feasibility
 
@@ -85,7 +85,7 @@ Requirements: FR-008, FR-009, NFR-005, NFR-006. Dependencies: M01-01.
 Build a bounded engineering spike, not the shipping editor. Compare native TextKit bridging and SwiftUI text editing against the required block interactions.
 
 Acceptance:
-- Record cross-block selection, input methods, undo/redo, keyboard navigation, accessibility and long-document responsiveness using a synthetic fixture.
+- Demonstrate cross-block selection, input composition, and undo/redo on a synthetic fixture. Record integration risks for pre-release refinement.
 - Demonstrate stable block IDs and serialization roundtrip without making renderer state the persisted schema.
 - ADR selects an approach, lists unsupported interactions and follow-up 0.2 work; remove discarded prototypes and unused dependencies.
 - No full reviewer, slash menu or AI integration is claimed complete from this spike.

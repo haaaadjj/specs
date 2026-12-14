@@ -1,6 +1,6 @@
 # Requirements
 
-MUST means stable v1 requirement; milestones in ROADMAP.md control order. See feature specs for tests.
+The FR and NFR tables define v1 product requirements. Feature acceptance verifies changed functional behavior and material risks. Comprehensive verification belongs in pre-release refinement. See [testing strategy](TESTING.md).
 
 | ID | Requirement |
 |---|---|
@@ -29,9 +29,9 @@ MUST means stable v1 requirement; milestones in ROADMAP.md control order. See fe
 | NFR-002 | Secure credentials, bounded file parsing, redacted logs, untrusted model output. |
 | NFR-003 | Import/generation off main actor; cancellation and predictable error states. |
 | NFR-004 | Versioned schema and migration tests; atomic writes and recoverable operations. |
-| NFR-005 | Native keyboard, VoiceOver, light/dark mode and scalable typography. |
+| NFR-005 | Native keyboard, VoiceOver, light/dark mode and scalable typography. Verification remains open for pre-release refinement. [Issue #11](https://github.com/highoncodeine/specs/issues/11) |
 | NFR-006 | Platform-neutral core and tested provider abstractions; no unnecessary dependencies. |
 | NFR-007 | CI runs deterministic tests and never needs live paid models. |
 | NFR-008 | Correct reference resolution, with missing/unsupported citations visibly flagged. |
 
-Proposed performance budgets (measure on M2/16GB, with documented corpus): typical launch <2s, search p95 <300ms for 100 documents, autosave within 1s after typing stops, no UI stalls during extraction. Targets are not yet benchmarked. Critical pure logic coverage target 80%; never substitute coverage percentage for scenario tests.
+Performance budgets are pre-release measurement targets: typical launch under 2 s, search p95 under 300 ms for 100 documents, and autosave within 1 s after typing stops on the documented M2/16 GB baseline. Extraction must keep the UI responsive. Use representative scenarios to assess critical behavior.

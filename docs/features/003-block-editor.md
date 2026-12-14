@@ -12,8 +12,5 @@ Prototype TextKit; text, headings, list, callout, table, code, divider, referenc
 - text selection and keyboard navigation.
 - autosave/reopen.
 - regenerate preview does not overwrite edits without confirmation.
-- long document typing measured.
-- VoiceOver labels present.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
+- long-document responsiveness is reviewed in pre-release refinement.
+- Editing controls use native accessible semantics.

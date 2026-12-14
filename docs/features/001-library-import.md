@@ -18,8 +18,6 @@ Folder persistence, managed-copy safety, duplicates and import cancellation are 
 - search locates known synthetic text.
 - unsupported preview falls back with warning.
 
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
 
 ## Managed import service (M01-04)
 

@@ -14,6 +14,3 @@ Templates, configurable coverage/detail, source selection, standard extractive g
 - cancellation and partial save work.
 - unsupported supplemental request explained.
 - quality rubric reviewed.
-
-## Verification
-Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
