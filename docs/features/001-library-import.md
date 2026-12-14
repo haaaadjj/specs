@@ -20,3 +20,9 @@ Folder persistence, managed-copy safety, duplicates and import cancellation are 
 
 ## Verification
 Add unit/integration tests for logic and failure paths, and manual native UI checks where applicable. Use synthetic fixtures only. Record limitations in PR.
+
+## Folder operations (M01-03)
+
+The Library is the root destination. Create folders from the toolbar or with Shift-Command-N. Use the folder's context menu or the detail toolbar to create subfolders, rename, move, or request deletion. Names are trimmed and must contain 1–120 characters with no slashes or control characters. Ordering is stable across rename, move, and reopen.
+
+Deletion requires confirmation. The repository rejects folders containing subfolders. Undo Delete restores the newest deleted folder with its UUID, parent, and order while the Library window remains open. Storage errors are shown without applying uncommitted changes to the displayed library.

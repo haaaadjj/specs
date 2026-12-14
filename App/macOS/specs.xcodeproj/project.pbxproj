@@ -167,6 +167,7 @@
 			"productType" = "com.apple.product-type.application";
 			"packageProductDependencies" = (
 				"000000000000000000000011",
+				"000000000000000000000029",
 			);
 			"productName" = "specs";
 			"isa" = "PBXNativeTarget";
@@ -183,6 +184,15 @@
 			"isa" = "XCSwiftPackageProductDependency";
 			"productName" = "SpecsCore";
 			"package" = "000000000000000000000010";
+		};
+		"000000000000000000000029" = {
+			"isa" = "XCSwiftPackageProductDependency";
+			"productName" = "SpecsStorage";
+			"package" = "000000000000000000000010";
+		};
+		"00000000000000000000002A" = {
+			"isa" = "PBXBuildFile";
+			"productRef" = "000000000000000000000029";
 		};
 		"00000000000000000000000E" = {
 			"isa" = "PBXGroup";
@@ -330,6 +340,7 @@
 			"buildActionMask" = "2147483647";
 			"files" = (
 				"000000000000000000000012",
+				"00000000000000000000002A",
 			);
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};

@@ -5,6 +5,7 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 ## [Unreleased]
 
 ### Added
+- Native persistent folder creation, rename, move, and confirmed empty-folder deletion with in-session recovery.
 - M01-01 native SwiftUI library shell and Settings, local platform-neutral SpecsCore package, shared Xcode scheme and deterministic core/UI tests.
 - Public repository, protected PR workflow, security features, milestones and linked implementation board.
 - Initial product specifications, engineering guidelines and repository automation templates.
