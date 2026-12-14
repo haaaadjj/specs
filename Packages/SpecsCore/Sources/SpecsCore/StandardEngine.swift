@@ -104,6 +104,8 @@ public actor StandardEngine: GenerationEngine {
         switch section {
         case .concepts, .questions: return true
         case .definitions:
+            // Explicit examples and list items can also contain colons or copulas.
+            guard !matches(line, .examples), !matches(line, .lists) else { return false }
             return [" is ", " are ", " means ", " refers to ", " ay ", ": "].contains { lower.contains($0) }
         case .examples:
             return ["example", "e.g.", "for instance", "halimbawa"].contains { lower.contains($0) }
