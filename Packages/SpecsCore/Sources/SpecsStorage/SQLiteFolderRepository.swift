@@ -77,8 +77,10 @@ public actor SQLiteFolderRepository: FolderRepository {
                 SELECT 1 FROM folder WHERE parent_id = ?
                 UNION ALL
                 SELECT 1 FROM source WHERE folder_id = ?
+                UNION ALL
+                SELECT 1 FROM reviewer WHERE folder_id = ?
                 LIMIT 1
-                """, [.init(id), .init(id)]) { _ in true }
+                """, [.init(id), .init(id), .init(id)]) { _ in true }
             guard contents.isEmpty else { throw LibraryFolderError.notEmpty }
             try db.execute("DELETE FROM folder WHERE id = ?", [.init(id)])
             return current

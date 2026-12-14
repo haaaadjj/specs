@@ -24,6 +24,7 @@ struct LibraryView: View {
     }
 
     let repository: any FolderRepository
+    @State private var showingReviewers = false
     @State private var imports: LibraryImports
     @State private var selection: Destination? = .library
     @State private var folders: [LibraryFolder] = []
@@ -81,6 +82,7 @@ struct LibraryView: View {
                         .keyboardShortcut("n", modifiers: [.command, .shift])
                         .disabled(!loaded || busy)
                     if let folder = selectedFolder {
+                        Button("Reviewers", systemImage: "book.pages") { showingReviewers = true }
                         Button("Import Files", systemImage: "square.and.arrow.down") {
                             importDestination = folder.id
                             showingFilePicker = true
@@ -103,6 +105,11 @@ struct LibraryView: View {
         }
         .frame(minWidth: 640, minHeight: 420)
         .task { run {} }
+        .sheet(isPresented: $showingReviewers) {
+            if let folder = selectedFolder {
+                ReviewerShelf(folder: folder, service: imports.service)
+            }
+        }
         .task(id: selectedFolder?.id) {
             if let folder = selectedFolder { await imports.load(folder.id) }
         }

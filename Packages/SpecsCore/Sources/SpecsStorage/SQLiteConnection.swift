@@ -97,13 +97,28 @@ final class SQLiteConnection {
                     """)
                 try execute("PRAGMA user_version = 3")
             }
+            if version < 4 {
+                try execute("""
+                    CREATE TABLE IF NOT EXISTS reviewer (
+                        id TEXT PRIMARY KEY NOT NULL, folder_id TEXT NOT NULL REFERENCES folder(id),
+                        revision INTEGER NOT NULL, updated REAL NOT NULL, snapshot TEXT NOT NULL
+                    )
+                    """)
+                try execute("""
+                    CREATE TABLE IF NOT EXISTS history (
+                        reviewer_id TEXT NOT NULL REFERENCES reviewer(id), revision INTEGER NOT NULL,
+                        saved REAL NOT NULL, snapshot TEXT NOT NULL, PRIMARY KEY(reviewer_id, revision)
+                    )
+                    """)
+                try execute("PRAGMA user_version = 4")
+            }
         }
     }
 
     private func schemaVersion() throws -> Int32 {
         let version = try query("PRAGMA user_version") { sqlite3_column_int($0, 0) }.first
         guard let version else { throw SQLiteStoreError.unavailable }
-        guard version <= 3 else { throw SQLiteStoreError.unsupportedSchema }
+        guard version <= 4 else { throw SQLiteStoreError.unsupportedSchema }
         return version
     }
 
