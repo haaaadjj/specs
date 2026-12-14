@@ -62,6 +62,20 @@ struct LibraryView: View {
                         Label(node.folder.name, systemImage: "folder")
                             .tag(Destination.folder(node.id))
                             .contextMenu { folderActions(node.folder) }
+                            .dropDestination(for: LibraryDrag.self) { items, _ in
+                                guard workspace.atFolder, let folder = selectedFolder, folder.id != node.id,
+                                      !items.isEmpty, items.allSatisfy({ $0.folder == folder.id }) else { return false }
+                                let ids = Set(items.flatMap(\.ids))
+                                let current = workspace
+                                Task {
+                                    do {
+                                        try await imports.service.change(ids, in: folder.id, to: .move(node.id))
+                                        await imports.load(folder.id)
+                                        current.refresh = UUID()
+                                    } catch { failure = "Could not move the selected items." }
+                                }
+                                return true
+                            }
                     }
                 }
             }
@@ -182,7 +196,7 @@ struct LibraryView: View {
                 }
             }
         } else if let folder = selectedFolder {
-            FolderWorkspace(folder: folder, imports: imports, navigation: workspace) {
+            FolderWorkspace(folder: folder, folders: folders, imports: imports, navigation: workspace) {
                 importDestination = folder.id
                 showingFilePicker = true
             }

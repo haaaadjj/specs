@@ -75,7 +75,7 @@ final class EditorSession {
 
     func loadSources() async {
         do {
-            sources = try await service.sources(in: document.folderID)
+            sources = try await service.citedSources(for: document)
             for source in sources {
                 if Task.isCancelled { return }
                 readings[source.id] = try? await service.reading(source)

@@ -56,7 +56,7 @@ public actor ManagedImportService {
                 let (hash, count) = try copy(source, to: stagedFile, progress: progress)
                 try ImportValidation.validate(stagedFile, type: type, bytes: count, limits: limits)
                 let matches = try db.query(
-                    "SELECT \(Self.columns) FROM source WHERE hash = ? AND state = 'imported' ORDER BY imported_at, id",
+                    "SELECT \(Self.columns) FROM source WHERE hash = ? AND state = 'imported' AND id NOT IN (SELECT item FROM trash) ORDER BY imported_at, id",
                     [.text(hash)], row: Self.decode
                 ).filter { validOriginal($0.id) }
                 switch duplicate {
@@ -104,13 +104,13 @@ public actor ManagedImportService {
         }
     }
 
-    public func sources(in folderID: UUID) throws -> [ManagedSource] {
+    public func sources(in folderID: UUID, deleted: Bool = false) throws -> [ManagedSource] {
         try reportErrors {
             let db = try database()
             if !reconciled { _ = try withImportLock { try reconcileLocked(db) } }
             return try db.query(
-                "SELECT \(Self.columns) FROM source WHERE folder_id = ? ORDER BY imported_at, id",
-                [.init(folderID)], row: Self.decode
+                "SELECT \(Self.columns) FROM source WHERE folder_id = ? AND (id IN (SELECT item FROM trash)) = ? ORDER BY imported_at, id",
+                [.init(folderID), .integer(deleted ? 1 : 0)], row: Self.decode
             )
         }
     }
@@ -263,7 +263,7 @@ public actor ManagedImportService {
 extension ManagedImportService {
     private func original(_ source: ManagedSource) throws -> URL {
         guard source.availability == .imported, validOriginal(source.id),
-              try database().query("SELECT hash FROM source WHERE id = ?", [.init(source.id)],
+              try database().query("SELECT hash FROM source WHERE id = ? AND id NOT IN (SELECT item FROM trash)", [.init(source.id)],
                                    row: { SQLiteConnection.text($0, at: 0) ?? "" }).first == source.contentHash
         else { throw ManagedImportError.sourceUnavailable }
         let url = subdirectory("Sources").appending(path: source.id.uuidString).appending(path: "original")
@@ -320,9 +320,9 @@ extension ManagedImportService {
 }
 
 extension ManagedImportService {
-    public func reviewers(in folder: UUID) throws -> [Reviewer] {
-        try database().query("SELECT snapshot FROM reviewer WHERE folder_id = ? ORDER BY updated DESC",
-                             [.init(folder)], row: Self.decodeReviewer)
+    public func reviewers(in folder: UUID, deleted: Bool = false) throws -> [Reviewer] {
+        try database().query("SELECT snapshot FROM reviewer WHERE folder_id = ? AND (id IN (SELECT item FROM trash)) = ? ORDER BY updated DESC",
+                             [.init(folder), .integer(deleted ? 1 : 0)], row: Self.decodeReviewer)
     }
 
     public func history(for id: UUID) throws -> [Reviewer] {
@@ -352,7 +352,7 @@ extension ManagedImportService {
             if value.revision == 0 {
                 try db.execute("INSERT INTO reviewer VALUES (?, ?, ?, ?, ?)", fields)
             } else {
-                let match = try db.query("SELECT 1 FROM reviewer WHERE id = ? AND folder_id = ? AND revision = ?",
+                let match = try db.query("SELECT 1 FROM reviewer WHERE id = ? AND folder_id = ? AND revision = ? AND id NOT IN (SELECT item FROM trash)",
                                          [.init(value.id), .init(value.folderID), .integer(Int64(value.revision))]) { _ in true }
                 guard !match.isEmpty else { throw SQLiteStoreError.unavailable }
                 try db.execute("INSERT INTO history SELECT id, revision, updated, snapshot FROM reviewer WHERE id = ?",
@@ -377,5 +377,73 @@ extension ManagedImportService {
     public func storePreset(_ preset: Preset) throws {
         let snapshot = String(decoding: try JSONEncoder().encode(preset), as: UTF8.self)
         try database().execute("INSERT INTO preset VALUES (?, ?)", [.init(preset.id), .text(snapshot)])
+    }
+}
+
+extension ManagedImportService {
+    public enum Change: Sendable {
+        case rename(String), move(UUID), duplicate, delete, restore
+    }
+
+    public func citedSources(for document: Reviewer) throws -> [ManagedSource] {
+        let ids = Set(document.blocks.compactMap { $0.citation?.sourceID } + (document.plan?.sources.map(\.sourceID) ?? []))
+        return try database().query("SELECT \(Self.columns) FROM source WHERE id NOT IN (SELECT item FROM trash) ORDER BY imported_at",
+                                    row: Self.decode).filter { $0.folderID == document.folderID || ids.contains($0.id) }
+    }
+
+    // Read the latest snapshot under the same write lock as the entire batch.
+    public func change(_ ids: Set<UUID>, in folder: UUID, to action: Change) throws {
+        let db = try database()
+        try db.transaction {
+            guard !ids.isEmpty else { throw SQLiteStoreError.unavailable }
+            for id in ids {
+                let key: [SQLiteConnection.Value] = [.init(id), .init(folder)]
+                let source = try !db.query("SELECT 1 FROM source WHERE id = ? AND folder_id = ?", key) { _ in true }.isEmpty
+                var reviewer = try db.query("SELECT snapshot FROM reviewer WHERE id = ? AND folder_id = ?",
+                                            key, row: Self.decodeReviewer).first
+                guard source != (reviewer != nil) else { throw SQLiteStoreError.unavailable }
+                let deleted = try !db.query("SELECT 1 FROM trash WHERE item = ?", [.init(id)]) { _ in true }.isEmpty
+                if case .restore = action {
+                    guard deleted else { throw SQLiteStoreError.unavailable }
+                    try db.execute("DELETE FROM trash WHERE item = ?", [.init(id)])
+                    continue
+                }
+                guard !deleted else { throw SQLiteStoreError.unavailable }
+                switch action {
+                case .delete:
+                    try db.execute("INSERT INTO trash VALUES (?, ?)", [.init(id), .real(Date().timeIntervalSince1970)])
+                    continue
+                case .restore: continue
+                case .rename(let raw):
+                    let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard ids.count == 1, (1...240).contains(name.count), !name.contains("/"),
+                          name.rangeOfCharacter(from: .controlCharacters) == nil else { throw SQLiteStoreError.unavailable }
+                    if source {
+                        try db.execute("UPDATE source SET original_name = ? WHERE id = ?", [.text(name), .init(id)])
+                    }
+                    reviewer?.title = name
+                case .move(let target):
+                    try requireFolder(target, db: db)
+                    if source {
+                        try db.execute("UPDATE source SET folder_id = ? WHERE id = ?", [.init(target), .init(id)])
+                    }
+                    reviewer?.folderID = target
+                case .duplicate:
+                    guard let original = reviewer else { throw SQLiteStoreError.unavailable }
+                    reviewer = original.duplicate()
+                }
+                guard var value = reviewer else { continue }
+                let inserting = value.revision == 0
+                value.revision += 1
+                let json = String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+                let fields: [SQLiteConnection.Value] = [.init(value.id), .init(value.folderID), .integer(Int64(value.revision)),
+                                                        .real(Date().timeIntervalSince1970), .text(json)]
+                if inserting {
+                    try db.execute("INSERT INTO reviewer VALUES (?, ?, ?, ?, ?)", fields)
+                } else {
+                    try db.execute("UPDATE reviewer SET folder_id = ?2, revision = ?3, updated = ?4, snapshot = ?5 WHERE id = ?1", fields)
+                }
+            }
+        }
     }
 }
