@@ -17,6 +17,7 @@ All notable changes will be recorded here. Use Semantic Versioning; pre-1.0 vers
 - Used the native menu picker style and the default system text color in appearance Settings.
 
 ### Changed
+- Prepared the pinned macOS CI template and recorded the failed local UI gate. macOS CI remains inactive.
 - Selected PDFKit and bounded Open XML parsing for extraction, with a whole-document fallback for PPTX previews.
 - Selected a continuous TextKit 2 surface for the future macOS reviewer after testing selection, input composition, undo, and stable model IDs.
 - Selected system SQLite for the local library after a synthetic migration and interrupted-write recovery spike.

@@ -14,4 +14,6 @@ Milestone 0.0 is **complete**. Owner approval and exit criteria were verified 20
 
 Implementation breakdown: [Milestone 0.1 tasks and acceptance criteria](MILESTONE_0_1.md). No application milestone is complete at bootstrap.
 
+M01-01 through M01-07 have merged. M01-08 is open at the local accessibility gate. [M01-08 verification](M01_08_VERIFICATION.md)
+
 First vertical slice (spans 0.1–0.2): synthetic PDF -> folder -> extract -> standard reviewer -> edit -> reopen. Do not wait for AI to test product value. Later: practice exams, expanded OCR/diagrams/math, PDF toolkit, analytics, iOS and optional paid add-ons. No in-app GitHub integration or workspace sharing planned.
