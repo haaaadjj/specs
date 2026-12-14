@@ -1,17 +1,51 @@
+import Darwin
 import Foundation
 import SQLite3
-import SpecsCore
+enum SQLiteStoreError: LocalizedError {
+    case unavailable, unsupportedSchema
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "The library could not be saved or read. Check that storage is available and try again."
+        case .unsupportedSchema: "This library was created with a newer version of specs."
+        }
+    }
+}
 
 // Scoped to the repository actor. Statements never leave this adapter.
 final class SQLiteConnection {
     private let database: OpaquePointer
+
+    static func library(at root: URL) throws -> SQLiteConnection {
+        let files = FileManager.default
+        let directory = root.appending(path: "DB", directoryHint: .isDirectory)
+        for candidate in [root, directory] {
+            guard (try? files.destinationOfSymbolicLink(atPath: candidate.path)) == nil
+            else { throw SQLiteStoreError.unavailable }
+            try files.createDirectory(at: candidate, withIntermediateDirectories: true,
+                                      attributes: [.posixPermissions: 0o700])
+            let values = try candidate.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard values.isDirectory == true, values.isSymbolicLink != true
+            else { throw SQLiteStoreError.unavailable }
+        }
+        for name in ["library.sqlite", "library.sqlite-wal", "library.sqlite-shm", "library.sqlite-journal"] {
+            guard (try? files.destinationOfSymbolicLink(atPath: directory.appending(path: name).path)) == nil
+            else { throw SQLiteStoreError.unavailable }
+        }
+        guard let path = realpath(directory.path, nil) else { throw SQLiteStoreError.unavailable }
+        defer { free(path) }
+        let volumePath = URL(fileURLWithPath: String(cString: path), isDirectory: true)
+        let opened = try SQLiteConnection(url: volumePath.appending(path: "library.sqlite"))
+        try opened.configure()
+        return opened
+    }
 
     init(url: URL) throws {
         var handle: OpaquePointer?
         let status = sqlite3_open_v2(url.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOFOLLOW, nil)
         guard status == SQLITE_OK, let handle else {
             if let handle { sqlite3_close(handle) }
-            throw LibraryFolderError.storageUnavailable
+            throw SQLiteStoreError.unavailable
         }
         database = handle
         try check(sqlite3_busy_timeout(database, 3_000))
@@ -23,27 +57,44 @@ final class SQLiteConnection {
         _ = try schemaVersion()
         try execute("PRAGMA journal_mode = WAL")
         try transaction {
-            guard try schemaVersion() == 0 else { return }
-            try execute("""
-                CREATE TABLE folder (
-                    id TEXT PRIMARY KEY NOT NULL,
-                    parent_id TEXT REFERENCES folder(id) ON DELETE RESTRICT,
-                    name TEXT NOT NULL,
-                    sort_order INTEGER NOT NULL,
-                    created_at REAL NOT NULL,
-                    updated_at REAL NOT NULL,
-                    CHECK (parent_id IS NULL OR parent_id <> id)
-                )
-                """)
-            try execute("CREATE INDEX folder_parent ON folder(parent_id)")
-            try execute("PRAGMA user_version = 1")
+            let version = try schemaVersion()
+            if version == 0 {
+                try execute("""
+                    CREATE TABLE folder (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        parent_id TEXT REFERENCES folder(id) ON DELETE RESTRICT,
+                        name TEXT NOT NULL,
+                        sort_order INTEGER NOT NULL,
+                        created_at REAL NOT NULL,
+                        updated_at REAL NOT NULL,
+                        CHECK (parent_id IS NULL OR parent_id <> id)
+                    )
+                    """)
+                try execute("CREATE INDEX folder_parent ON folder(parent_id)")
+            }
+            if version < 2 {
+                try execute("""
+                    CREATE TABLE source (
+                        id TEXT PRIMARY KEY NOT NULL,
+                        folder_id TEXT NOT NULL REFERENCES folder(id) ON DELETE RESTRICT,
+                        original_name TEXT NOT NULL,
+                        type TEXT NOT NULL,
+                        hash TEXT NOT NULL,
+                        byte_count INTEGER NOT NULL,
+                        imported_at REAL NOT NULL,
+                        state TEXT NOT NULL CHECK(state IN ('imported', 'missing'))
+                    )
+                    """)
+                try execute("CREATE INDEX source_hash ON source(hash, imported_at, id)")
+                try execute("PRAGMA user_version = 2")
+            }
         }
     }
 
     private func schemaVersion() throws -> Int32 {
         let version = try query("PRAGMA user_version") { sqlite3_column_int($0, 0) }.first
-        guard let version else { throw LibraryFolderError.storageUnavailable }
-        guard version <= 1 else { throw LibraryFolderError.unsupportedSchema }
+        guard let version else { throw SQLiteStoreError.unavailable }
+        guard version <= 2 else { throw SQLiteStoreError.unsupportedSchema }
         return version
     }
 
@@ -75,7 +126,7 @@ final class SQLiteConnection {
         try withStatement(sql, values) { statement in
             var status = sqlite3_step(statement)
             while status == SQLITE_ROW { status = sqlite3_step(statement) }
-            guard status == SQLITE_DONE else { throw LibraryFolderError.storageUnavailable }
+            guard status == SQLITE_DONE else { throw SQLiteStoreError.unavailable }
         }
     }
 
@@ -87,7 +138,7 @@ final class SQLiteConnection {
                 rows.append(try row(statement))
                 status = sqlite3_step(statement)
             }
-            guard status == SQLITE_DONE else { throw LibraryFolderError.storageUnavailable }
+            guard status == SQLITE_DONE else { throw SQLiteStoreError.unavailable }
             return rows
         }
     }
@@ -101,7 +152,7 @@ final class SQLiteConnection {
     ) throws -> T {
         var handle: OpaquePointer?
         try check(sqlite3_prepare_v2(database, sql, -1, &handle, nil))
-        guard let statement = handle else { throw LibraryFolderError.storageUnavailable }
+        guard let statement = handle else { throw SQLiteStoreError.unavailable }
         defer { sqlite3_finalize(statement) }
         for (index, value) in values.enumerated() {
             let position = Int32(index + 1)
@@ -120,6 +171,6 @@ final class SQLiteConnection {
     }
 
     private func check(_ code: Int32) throws {
-        guard code == SQLITE_OK else { throw LibraryFolderError.storageUnavailable }
+        guard code == SQLITE_OK else { throw SQLiteStoreError.unavailable }
     }
 }

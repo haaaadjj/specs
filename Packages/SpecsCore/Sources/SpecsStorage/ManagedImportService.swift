@@ -1,0 +1,261 @@
+import CryptoKit
+import Darwin
+import Foundation
+import SQLite3
+import SpecsCore
+
+public actor ManagedImportService {
+    enum Checkpoint: Sendable { case beforePromotion, afterPromotion }
+
+    public struct Recovery: Equatable, Sendable {
+        public let quarantinedCopies: Int
+        public let missingOriginals: Int
+    }
+
+    private let directory: URL
+    private let limits: ImportLimits
+    private let checkpoint: @Sendable (Checkpoint) throws -> Void
+    private let files = FileManager.default
+    private var connection: SQLiteConnection?
+    private var reconciled = false
+
+    public init(libraryDirectory: URL, limits: ImportLimits = .init()) {
+        directory = libraryDirectory
+        self.limits = limits
+        checkpoint = { _ in }
+    }
+
+    init(libraryDirectory: URL, limits: ImportLimits = .init(),
+         checkpoint: @escaping @Sendable (Checkpoint) throws -> Void) {
+        directory = libraryDirectory
+        self.limits = limits
+        self.checkpoint = checkpoint
+    }
+
+    public func importFile(
+        _ source: URL, into folderID: UUID, duplicate: DuplicateImportChoice = .ask,
+        progress: @Sendable (Int64, Int64) -> Void = { _, _ in }
+    ) throws -> ManagedImportOutcome {
+        try reportErrors {
+            try Task.checkCancellation()
+            guard source.isFileURL else { throw ManagedImportError.invalidSource }
+            let suffix = source.pathExtension.lowercased()
+            guard let type = ManagedDocumentType(rawValue: suffix == "markdown" ? "md" : suffix)
+            else { throw ManagedImportError.unsupportedType }
+            let db = try database()
+            return try withImportLock {
+                if !reconciled { _ = try reconcileLocked(db) }
+                try requireFolder(folderID, db: db)
+                let id = UUID()
+                let staging = subdirectory("Staging").appending(path: id.uuidString)
+                let target = subdirectory("Sources").appending(path: id.uuidString)
+                try files.createDirectory(at: staging, withIntermediateDirectories: false,
+                                          attributes: [.posixPermissions: 0o700])
+                defer { try? files.removeItem(at: staging) }
+                let stagedFile = staging.appending(path: "original")
+                let (hash, count) = try copy(source, to: stagedFile, progress: progress)
+                try ImportValidation.validate(stagedFile, type: type, bytes: count, limits: limits)
+                let matches = try db.query(
+                    "SELECT \(Self.columns) FROM source WHERE hash = ? AND state = 'imported' ORDER BY imported_at, id",
+                    [.text(hash)], row: Self.decode
+                ).filter { validOriginal($0.id) }
+                switch duplicate {
+                case .ask:
+                    if let existing = matches.first { return .duplicate(existing) }
+                case .reuse(let id):
+                    guard let existing = matches.first(where: { $0.id == id })
+                    else { throw ManagedImportError.duplicateUnavailable }
+                    return .reused(existing)
+                case .importAgain: break
+                }
+                let date = Date(timeIntervalSince1970: Date().timeIntervalSince1970)
+                let inserted = ManagedSource(id: id, folderID: folderID, originalName: source.lastPathComponent,
+                                             type: type, contentHash: hash, byteCount: Int64(count),
+                                             importedAt: date, availability: .imported)
+                var promoted = false
+                do {
+                    try db.transaction {
+                        try requireFolder(folderID, db: db)
+                        try checkpoint(.beforePromotion)
+                        try Task.checkCancellation()
+                        try files.moveItem(at: staging, to: target)
+                        promoted = true
+                        try checkpoint(.afterPromotion)
+                        try Task.checkCancellation()
+                        try db.execute("""
+                            INSERT INTO source(id, folder_id, original_name, type, hash, byte_count, imported_at, state)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, 'imported')
+                            """, [.init(id), .init(folderID), .text(inserted.originalName), .text(type.rawValue),
+                                  .text(hash), .integer(Int64(count)), .real(date.timeIntervalSince1970)])
+                    }
+                } catch {
+                    if promoted, let committed = try? sourceExists(id, db: db), !committed {
+                        if error is CancellationError {
+                            // The job still owns this uncommitted copy.
+                            try? files.removeItem(at: target)
+                        } else {
+                            try? quarantine(target)
+                        }
+                    }
+                    throw error
+                }
+                return .imported(inserted)
+            }
+        }
+    }
+
+    public func sources(in folderID: UUID) throws -> [ManagedSource] {
+        try reportErrors {
+            let db = try database()
+            if !reconciled { _ = try withImportLock { try reconcileLocked(db) } }
+            return try db.query(
+                "SELECT \(Self.columns) FROM source WHERE folder_id = ? ORDER BY imported_at, id",
+                [.init(folderID)], row: Self.decode
+            )
+        }
+    }
+
+    public func reconcile() throws -> Recovery {
+        try reportErrors {
+            let db = try database()
+            return try withImportLock { try reconcileLocked(db) }
+        }
+    }
+
+    private func reconcileLocked(_ db: SQLiteConnection) throws -> Recovery {
+        let known = try db.query("SELECT \(Self.columns) FROM source", row: Self.decode)
+        let ids = Set(known.map(\.id))
+        var recovered = 0
+        for place in ["Staging", "Sources"] {
+            for child in try files.contentsOfDirectory(at: subdirectory(place), includingPropertiesForKeys: nil) {
+                guard let id = UUID(uuidString: child.lastPathComponent) else { continue }
+                if place == "Staging" || !ids.contains(id) {
+                    try quarantine(child)
+                    recovered += 1
+                }
+            }
+        }
+        let missing = Set(known.filter { !validOriginal($0.id) }.map(\.id))
+        try db.transaction {
+            for source in known {
+                let state: ManagedSource.Availability = missing.contains(source.id) ? .missing : .imported
+                if state != source.availability {
+                    try db.execute("UPDATE source SET state = ? WHERE id = ?", [.text(state.rawValue), .init(source.id)])
+                }
+            }
+        }
+        reconciled = true
+        return Recovery(quarantinedCopies: recovered, missingOriginals: missing.count)
+    }
+
+    private func copy(_ source: URL, to destination: URL, progress: (Int64, Int64) -> Void) throws -> (String, Int) {
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        let descriptor = Darwin.open(source.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard descriptor >= 0 else {
+            throw errno == ELOOP ? ManagedImportError.invalidSource : ManagedImportError.sourceUnavailable
+        }
+        let input = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? input.close() }
+        var facts = stat()
+        guard fstat(descriptor, &facts) == 0 else { throw ManagedImportError.sourceUnavailable }
+        guard facts.st_mode & S_IFMT == S_IFREG else { throw ManagedImportError.invalidSource }
+        guard facts.st_size <= limits.fileBytes else { throw ManagedImportError.inputTooLarge }
+        guard files.createFile(atPath: destination.path, contents: nil, attributes: [.posixPermissions: 0o600])
+        else { throw ManagedImportError.storageUnavailable }
+        let output = try FileHandle(forWritingTo: destination)
+        defer { try? output.close() }
+        var count = 0
+        var digest = SHA256()
+        while true {
+            try Task.checkCancellation()
+            let data: Data
+            do { data = try input.read(upToCount: 64 * 1_024) ?? Data() }
+            catch { throw ManagedImportError.sourceUnavailable }
+            guard !data.isEmpty else { break }
+            guard data.count <= limits.fileBytes - count else { throw ManagedImportError.inputTooLarge }
+            try output.write(contentsOf: data)
+            digest.update(data: data)
+            count += data.count
+            progress(Int64(count), max(Int64(count), facts.st_size))
+        }
+        try output.synchronize()
+        return (digest.finalize().map { String(format: "%02x", $0) }.joined(), count)
+    }
+
+    private func database() throws -> SQLiteConnection {
+        if let connection { return connection }
+        let opened = try SQLiteConnection.library(at: directory)
+        for name in ["Staging", "Sources", "Recovery"] {
+            let url = subdirectory(name)
+            guard (try? files.destinationOfSymbolicLink(atPath: url.path)) == nil
+            else { throw ManagedImportError.storageUnavailable }
+            try files.createDirectory(at: url, withIntermediateDirectories: true,
+                                      attributes: [.posixPermissions: 0o700])
+            guard validDirectory(url) else { throw ManagedImportError.storageUnavailable }
+        }
+        connection = opened
+        return opened
+    }
+
+    private func withImportLock<T>(_ action: () throws -> T) throws -> T {
+        let path = subdirectory("DB").appending(path: "import.lock").path
+        let handle = Darwin.open(path, O_RDWR | O_CREAT | O_NOFOLLOW | O_NONBLOCK, 0o600)
+        guard handle >= 0 else { throw ManagedImportError.storageUnavailable }
+        defer { Darwin.close(handle) }
+        var facts = stat()
+        guard fstat(handle, &facts) == 0, facts.st_mode & S_IFMT == S_IFREG,
+              flock(handle, LOCK_EX | LOCK_NB) == 0 else { throw ManagedImportError.storageUnavailable }
+        return try action()
+    }
+
+    private func quarantine(_ url: URL) throws {
+        try files.moveItem(at: url, to: subdirectory("Recovery").appending(path: "\(url.lastPathComponent)-\(UUID())"))
+    }
+
+    private func subdirectory(_ name: String) -> URL { directory.appending(path: name, directoryHint: .isDirectory) }
+
+    private func validDirectory(_ url: URL) -> Bool {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        return values?.isDirectory == true && values?.isSymbolicLink == false
+    }
+
+    private func validOriginal(_ id: UUID) -> Bool {
+        let parent = subdirectory("Sources").appending(path: id.uuidString)
+        guard validDirectory(parent) else { return false }
+        let values = try? parent.appending(path: "original").resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        return values?.isRegularFile == true && values?.isSymbolicLink == false
+    }
+
+    private func requireFolder(_ id: UUID, db: SQLiteConnection) throws {
+        guard try !db.query("SELECT 1 FROM folder WHERE id = ?", [.init(id)], row: { _ in true }).isEmpty
+        else { throw ManagedImportError.missingFolder }
+    }
+
+    private func sourceExists(_ id: UUID, db: SQLiteConnection) throws -> Bool {
+        try !db.query("SELECT 1 FROM source WHERE id = ?", [.init(id)], row: { _ in true }).isEmpty
+    }
+
+    private func reportErrors<T>(_ work: () throws -> T) throws -> T {
+        do { return try work() }
+        catch let error as ManagedImportError { throw error }
+        catch is CancellationError { throw CancellationError() }
+        catch SQLiteStoreError.unsupportedSchema { throw ManagedImportError.unsupportedSchema }
+        catch { throw ManagedImportError.storageUnavailable }
+    }
+
+    private static let columns = "id, folder_id, original_name, type, hash, byte_count, imported_at, state"
+
+    private static func decode(_ row: OpaquePointer) throws -> ManagedSource {
+        guard let id = SQLiteConnection.text(row, at: 0).flatMap(UUID.init(uuidString:)),
+              let folder = SQLiteConnection.text(row, at: 1).flatMap(UUID.init(uuidString:)),
+              let name = SQLiteConnection.text(row, at: 2),
+              let type = SQLiteConnection.text(row, at: 3).flatMap(ManagedDocumentType.init(rawValue:)),
+              let hash = SQLiteConnection.text(row, at: 4),
+              let state = SQLiteConnection.text(row, at: 7).flatMap(ManagedSource.Availability.init(rawValue:))
+        else { throw ManagedImportError.storageUnavailable }
+        return ManagedSource(id: id, folderID: folder, originalName: name, type: type, contentHash: hash,
+                             byteCount: sqlite3_column_int64(row, 5),
+                             importedAt: Date(timeIntervalSince1970: sqlite3_column_double(row, 6)), availability: state)
+    }
+}

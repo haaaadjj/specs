@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import SQLite3
 import SpecsCore
@@ -74,8 +73,13 @@ public actor SQLiteFolderRepository: FolderRepository {
         let db = try database()
         return try db.transaction {
             let current = try folder(id, in: db)
-            let children = try db.query("SELECT 1 FROM folder WHERE parent_id = ? LIMIT 1", [.init(id)]) { _ in true }
-            guard children.isEmpty else { throw LibraryFolderError.notEmpty }
+            let contents = try db.query("""
+                SELECT 1 FROM folder WHERE parent_id = ?
+                UNION ALL
+                SELECT 1 FROM source WHERE folder_id = ?
+                LIMIT 1
+                """, [.init(id), .init(id)]) { _ in true }
+            guard contents.isEmpty else { throw LibraryFolderError.notEmpty }
             try db.execute("DELETE FROM folder WHERE id = ?", [.init(id)])
             return current
         }
@@ -106,36 +110,15 @@ public actor SQLiteFolderRepository: FolderRepository {
                 throw LibraryFolderError.storageUnavailable
             }
         }
-        let directory = root.appending(path: "DB", directoryHint: .isDirectory)
         do {
-            for candidate in [root, directory] {
-                if (try? files.destinationOfSymbolicLink(atPath: candidate.path)) != nil {
-                    throw LibraryFolderError.storageUnavailable
-                }
-                try files.createDirectory(at: candidate, withIntermediateDirectories: true,
-                                          attributes: [.posixPermissions: 0o700])
-                let values = try candidate.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-                guard values.isDirectory == true, values.isSymbolicLink != true else {
-                    throw LibraryFolderError.storageUnavailable
-                }
-            }
-            for name in ["library.sqlite", "library.sqlite-wal", "library.sqlite-shm", "library.sqlite-journal"] {
-                let candidate = directory.appending(path: name)
-                if (try? files.destinationOfSymbolicLink(atPath: candidate.path)) != nil {
-                    throw LibraryFolderError.storageUnavailable
-                }
-            }
+            let opened = try SQLiteConnection.library(at: root)
+            connection = opened
+            return opened
+        } catch SQLiteStoreError.unsupportedSchema {
+            throw LibraryFolderError.unsupportedSchema
         } catch {
             throw LibraryFolderError.storageUnavailable
         }
-        // SQLite no-follow rejects the trusted /var alias too. Keep no-follow on the database itself.
-        guard let path = realpath(directory.path, nil) else { throw LibraryFolderError.storageUnavailable }
-        defer { free(path) }
-        let volumePath = URL(fileURLWithPath: String(cString: path), isDirectory: true)
-        let opened = try SQLiteConnection(url: volumePath.appending(path: "library.sqlite"))
-        try opened.configure()
-        connection = opened
-        return opened
     }
 
     private func requireParent(_ id: UUID?, in db: SQLiteConnection) throws {
