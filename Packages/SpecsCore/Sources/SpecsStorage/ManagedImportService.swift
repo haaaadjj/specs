@@ -318,3 +318,50 @@ extension ManagedImportService {
         }
     }
 }
+
+extension ManagedImportService {
+    public func reviewers(in folder: UUID) throws -> [Reviewer] {
+        try database().query("SELECT snapshot FROM reviewer WHERE folder_id = ? ORDER BY updated DESC",
+                             [.init(folder)], row: Self.decodeReviewer)
+    }
+
+    public func history(for id: UUID) throws -> [Reviewer] {
+        try database().query("SELECT snapshot FROM history WHERE reviewer_id = ? ORDER BY revision DESC",
+                             [.init(id)], row: Self.decodeReviewer)
+    }
+
+    private static func decodeReviewer(_ row: OpaquePointer) throws -> Reviewer {
+        let json = SQLiteConnection.text(row, at: 0) ?? ""
+        let value = try JSONDecoder().decode(Reviewer.self, from: Data(json.utf8))
+        guard value.version == 1, !value.blocks.isEmpty else { throw SQLiteStoreError.unsupportedSchema }
+        return value
+    }
+
+    public func save(_ value: Reviewer) throws -> Reviewer {
+        let db = try database()
+        var next = value
+        next.revision += 1
+        guard next.version == 1, !next.blocks.isEmpty, Set(next.blocks.map(\.id)).count == next.blocks.count
+        else { throw SQLiteStoreError.unavailable }
+        let data = try JSONEncoder().encode(next)
+        guard data.count <= 16 * 1024 * 1024 else { throw ManagedImportError.inputTooLarge }
+        let snapshot = String(decoding: data, as: UTF8.self)
+        let fields: [SQLiteConnection.Value] = [.init(next.id), .init(next.folderID), .integer(Int64(next.revision)),
+                                                .real(Date().timeIntervalSince1970), .text(snapshot)]
+        try db.transaction {
+            if value.revision == 0 {
+                try db.execute("INSERT INTO reviewer VALUES (?, ?, ?, ?, ?)", fields)
+            } else {
+                let match = try db.query("SELECT 1 FROM reviewer WHERE id = ? AND folder_id = ? AND revision = ?",
+                                         [.init(value.id), .init(value.folderID), .integer(Int64(value.revision))]) { _ in true }
+                guard !match.isEmpty else { throw SQLiteStoreError.unavailable }
+                try db.execute("INSERT INTO history SELECT id, revision, updated, snapshot FROM reviewer WHERE id = ?",
+                               [.init(value.id)])
+                try db.execute("UPDATE reviewer SET revision = ?3, updated = ?4, snapshot = ?5 WHERE id = ?1 AND folder_id = ?2", fields)
+                try db.execute("DELETE FROM history WHERE reviewer_id = ? AND revision < ?",
+                               [.init(value.id), .integer(Int64(next.revision - 20))])
+            }
+        }
+        return next
+    }
+}
