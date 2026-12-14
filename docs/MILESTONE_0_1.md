@@ -1,6 +1,6 @@
 # Milestone 0.1 implementation backlog
 
-Status: planned, not implemented. No milestone acceptance gate has passed. Each task is tracked in a GitHub issue; dependencies below use stable task IDs. Scope implements parts of FR-001/002/012/017/018 and NFR-002/003/004/005/006/007. Extraction, search and full editor behavior remain 0.2; generation is not part of 0.1.
+Milestone 0.1 remains open. Each task is tracked in a GitHub issue. Dependencies below use stable task IDs. Scope implements parts of FR-001/002/012/017/018 and NFR-002/003/004/005/006/007. Extraction, search and full editor behavior remain 0.2.
 
 ## M01-01 — Verify Xcode and establish native app shell
 
@@ -11,10 +11,12 @@ Requirements: FR-018, NFR-005, NFR-006, NFR-007. Dependencies: full Xcode instal
 Create one macOS app, one local SpecsCore package, a shared specs scheme, and meaningful test targets. Use Swift 6, macOS 15+ and Apple Silicon as the initial baseline. Keep core free of AppKit/SwiftUI and avoid empty modules or fake product controls.
 
 Acceptance:
-- Record actual Xcode/SDK/OS versions and deployment target in BOOTSTRAP.md; prove a clean unsigned Debug build and tests on the supported toolchain.
-- Native NavigationSplitView and Settings scene launch; keyboard and VoiceOver labels work in light/dark mode. Empty library truthfully explains its state.
+- Record the Xcode, SDK, host OS, and deployment target in BOOTSTRAP.md. Verify an unsigned arm64 Debug build and reuse applicable passing evidence.
+- Show that the native NavigationSplitView and Settings launch, the empty Library explains its state, and appearance selection works. Existing functional evidence may be used.
 - Shared scheme and package resolution are tracked; no user state or signing identity is committed.
-- Test one meaningful core invariant and app launch; document compatibility limitations rather than claiming untested OS support.
+- Verify a meaningful core invariant and pass the required repository CI checks.
+
+The owner approved deferring further UI automation, audits, VoiceOver, keyboard-only picker, typography, and macOS 15 runtime verification on 2026-12-14. [Issue #11](https://github.com/highoncodeine/specs/issues/11) tracks the remaining M01-08 and 0.5 review work. NFR-005 remains open.
 
 ## M01-02 — Decide storage through migration and recovery spike
 
@@ -115,4 +117,5 @@ Acceptance:
 - Failure, cancellation and restart/recovery evidence is recorded; CI needs no model credentials, signing secrets or private fixtures.
 - Add the observed macOS check name to main protection; repository/title checks remain required.
 - Record results and known gaps in changelog/roadmap; mark 0.1 complete only when every exit gate passes, including documented spikes and native manual checks.
+- Review the isolated UI audit and native keyboard, VoiceOver, and contrast evidence for the shell. Track typography and macOS 15 runtime evidence through the 0.5 review in [issue #11](https://github.com/highoncodeine/specs/issues/11).
 - Release workflow remains inactive and no installer is published.

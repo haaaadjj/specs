@@ -1,7 +1,7 @@
 # Architecture
 
 ## Baseline and evidence gates
-Swift 6 language mode, SwiftUI, AppKit/TextKit for desktop editing; macOS 15+ Apple Silicon initially. Build with Xcode 26 SDK or later supported toolchain; gate optional Apple Foundation Models on macOS 26+ and runtime availability of the on-device model. Confirm actual OS/Xcode compatibility in M0.1. Shared Swift code must not import AppKit. iOS UI is not implemented now.
+Swift 6 language mode, SwiftUI, AppKit/TextKit for desktop editing; macOS 15+ Apple Silicon initially. Build with Xcode 26 SDK or a later supported toolchain. Gate optional Apple Foundation Models on macOS 26+ and runtime availability of the on-device model. Record the build host and toolchain in M0.1 and verify the macOS 15 runtime at the release review. Shared Swift code must not import AppKit. iOS UI is not implemented now.
 
 Modular monolith: one app and one local Swift package initially, not microservices. Logical modules can be split later based on measured need.
 
@@ -25,4 +25,4 @@ Domain/use cases depend on protocols, not UI or concrete providers. Composition 
 SQLite via GRDB is proposed after dependency and migration spike. Use SPM, commit app Package.resolved, document any third-party dependency/license. Store in Application Support with Keychain secrets. No service server. Use sandbox-compatible user-selected file access and outbound network only as needed.
 
 ## ADR process
-Record alternatives, tradeoffs, decision, status and date in docs/adr. Resolve editor approach, database, OS/toolchain, signing and license before dependent implementation. See [ADR 0001](adr/0001-baseline.md) and [ADR 0002](adr/0002-bootstrap-boundaries.md). Storage/editor/parser decisions remain pending the named 0.1 spikes; the architecture direction is established, not their implementation.
+Record alternatives, tradeoffs, decision, status and date in docs/adr. Resolve editor approach, database, OS/toolchain, signing and license before dependent implementation. See [ADR 0001](adr/0001-baseline.md) and [ADR 0002](adr/0002-bootstrap-boundaries.md). The implemented shell boundary is recorded in [ADR 0003](adr/0003-native-shell.md). Storage/editor/parser decisions remain pending the named 0.1 spikes; the architecture direction is established, not their implementation.

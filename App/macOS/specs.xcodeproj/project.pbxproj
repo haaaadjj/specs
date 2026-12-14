@@ -1,0 +1,370 @@
+// !$*UTF8*$!
+{
+	"classes" = {
+	};
+	"objectVersion" = "56";
+	"archiveVersion" = "1";
+	"objects" = {
+		"000000000000000000000006" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000005";
+		};
+		"00000000000000000000001E" = {
+			"buildConfigurationList" = "000000000000000000000022";
+			"packageReferences" = (
+				"000000000000000000000010",
+			);
+			"targets" = (
+				"000000000000000000000017",
+				"00000000000000000000001D",
+			);
+			"developmentRegion" = "en";
+			"knownRegions" = (
+				"en",
+				"Base",
+			);
+			"isa" = "PBXProject";
+			"compatibilityVersion" = "Xcode 14.0";
+			"productRefGroup" = "00000000000000000000000E";
+			"projectDirPath" = "";
+			"attributes" = {
+				"LastUpgradeCheck" = "2720";
+				"BuildIndependentTargetsInParallel" = "YES";
+				"TargetAttributes" = {
+					"00000000000000000000001D" = {
+						"TestTargetID" = "000000000000000000000017";
+					};
+				};
+			};
+			"hasScannedForEncodings" = "0";
+			"projectRoot" = "";
+			"mainGroup" = "00000000000000000000000F";
+		};
+		"000000000000000000000019" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"000000000000000000000013" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"000000000000000000000002",
+				"000000000000000000000004",
+				"000000000000000000000006",
+				"000000000000000000000028",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"000000000000000000000026" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TEST_TARGET_NAME" = "specs";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "dev.highoncodeine.specsUITests";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+			};
+			"name" = "Release";
+		};
+		"000000000000000000000020" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_WARN_DOCUMENTATION_COMMENTS" = "YES";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"MACOSX_DEPLOYMENT_TARGET" = "15.0";
+				"ENABLE_TESTABILITY" = "YES";
+				"GCC_WARN_64_TO_32_BIT_CONVERSION" = "YES";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"ARCHS" = "arm64";
+				"SWIFT_STRICT_CONCURRENCY" = "complete";
+				"SDKROOT" = "macosx";
+				"SWIFT_VERSION" = "6.0";
+			};
+			"name" = "Debug";
+		};
+		"00000000000000000000000A" = {
+			"path" = "specs.app";
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"000000000000000000000005" = {
+			"path" = "SettingsView.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000001D" = {
+			"buildConfigurationList" = "00000000000000000000001C";
+			"productReference" = "00000000000000000000000B";
+			"productType" = "com.apple.product-type.bundle.ui-testing";
+			"packageProductDependencies" = ();
+			"productName" = "specsUITests";
+			"isa" = "PBXNativeTarget";
+			"buildPhases" = (
+				"000000000000000000000018",
+				"000000000000000000000019",
+				"00000000000000000000001A",
+			);
+			"dependencies" = (
+				"00000000000000000000001B",
+			);
+			"name" = "specsUITests";
+			"buildRules" = ();
+		};
+		"000000000000000000000018" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"000000000000000000000008",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"000000000000000000000012" = {
+			"isa" = "PBXBuildFile";
+			"productRef" = "000000000000000000000011";
+		};
+		"00000000000000000000000F" = {
+			"isa" = "PBXGroup";
+			"sourceTree" = "<group>";
+			"children" = (
+				"00000000000000000000000C",
+				"00000000000000000000000D",
+				"00000000000000000000000E",
+			);
+		};
+		"000000000000000000000025" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"TEST_TARGET_NAME" = "specs";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "dev.highoncodeine.specsUITests";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+			};
+			"name" = "Debug";
+		};
+		"000000000000000000000004" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000003";
+		};
+		"00000000000000000000001C" = {
+			"isa" = "XCConfigurationList";
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+			"buildConfigurations" = (
+				"000000000000000000000025",
+				"000000000000000000000026",
+			);
+		};
+		"000000000000000000000017" = {
+			"buildConfigurationList" = "000000000000000000000016";
+			"productReference" = "00000000000000000000000A";
+			"productType" = "com.apple.product-type.application";
+			"packageProductDependencies" = (
+				"000000000000000000000011",
+			);
+			"productName" = "specs";
+			"isa" = "PBXNativeTarget";
+			"buildPhases" = (
+				"000000000000000000000013",
+				"000000000000000000000014",
+				"000000000000000000000015",
+			);
+			"dependencies" = ();
+			"name" = "specs";
+			"buildRules" = ();
+		};
+		"000000000000000000000011" = {
+			"isa" = "XCSwiftPackageProductDependency";
+			"productName" = "SpecsCore";
+			"package" = "000000000000000000000010";
+		};
+		"00000000000000000000000E" = {
+			"isa" = "PBXGroup";
+			"name" = "Products";
+			"children" = (
+				"00000000000000000000000A",
+				"00000000000000000000000B",
+			);
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000024" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"MARKETING_VERSION" = "0.1.0";
+				"CODE_SIGN_ENTITLEMENTS" = "specs/specs.entitlements";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "specs";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "dev.highoncodeine.specs";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"INFOPLIST_KEY_LSApplicationCategoryType" = "public.app-category.education";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CURRENT_PROJECT_VERSION" = "1";
+			};
+			"name" = "Release";
+		};
+		"000000000000000000000009" = {
+			"path" = "specs.entitlements";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000003" = {
+			"path" = "LibraryView.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000001B" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "000000000000000000000017";
+			"targetProxy" = "00000000000000000000001F";
+		};
+		"000000000000000000000016" = {
+			"isa" = "XCConfigurationList";
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+			"buildConfigurations" = (
+				"000000000000000000000023",
+				"000000000000000000000024",
+			);
+		};
+		"000000000000000000000010" = {
+			"isa" = "XCLocalSwiftPackageReference";
+			"relativePath" = "../../Packages/SpecsCore";
+		};
+		"00000000000000000000000D" = {
+			"path" = "specsUITests";
+			"isa" = "PBXGroup";
+			"children" = (
+				"000000000000000000000007",
+			);
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000023" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"ENABLE_HARDENED_RUNTIME" = "YES";
+				"MARKETING_VERSION" = "0.1.0";
+				"CODE_SIGN_ENTITLEMENTS" = "specs/specs.entitlements";
+				"INFOPLIST_KEY_CFBundleDisplayName" = "specs";
+				"ENABLE_APP_SANDBOX" = "YES";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "dev.highoncodeine.specs";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"INFOPLIST_KEY_LSApplicationCategoryType" = "public.app-category.education";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"CURRENT_PROJECT_VERSION" = "1";
+			};
+			"name" = "Debug";
+		};
+		"000000000000000000000008" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000007";
+		};
+		"000000000000000000000002" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000001";
+		};
+		"00000000000000000000001A" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"000000000000000000000015" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"00000000000000000000000C" = {
+			"path" = "specs";
+			"isa" = "PBXGroup";
+			"children" = (
+				"000000000000000000000001",
+				"000000000000000000000003",
+				"000000000000000000000005",
+				"000000000000000000000009",
+				"000000000000000000000027",
+			);
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000022" = {
+			"isa" = "XCConfigurationList";
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+			"buildConfigurations" = (
+				"000000000000000000000020",
+				"000000000000000000000021",
+			);
+		};
+		"000000000000000000000007" = {
+			"path" = "ShellTests.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000001" = {
+			"path" = "SpecsApp.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"00000000000000000000001F" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "00000000000000000000001E";
+			"remoteGlobalIDString" = "000000000000000000000017";
+			"remoteInfo" = "specs";
+			"proxyType" = "1";
+		};
+		"000000000000000000000014" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"000000000000000000000012",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"00000000000000000000000B" = {
+			"path" = "specsUITests.xctest";
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.cfbundle";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"000000000000000000000021" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"ARCHS" = "arm64";
+				"GCC_WARN_64_TO_32_BIT_CONVERSION" = "YES";
+				"MACOSX_DEPLOYMENT_TARGET" = "15.0";
+				"SWIFT_VERSION" = "6.0";
+				"SDKROOT" = "macosx";
+				"CLANG_WARN_DOCUMENTATION_COMMENTS" = "YES";
+				"SWIFT_STRICT_CONCURRENCY" = "complete";
+			};
+			"name" = "Release";
+		};
+		"000000000000000000000027" = {
+			"path" = "WindowContentAccessibilityLabel.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"000000000000000000000028" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "000000000000000000000027";
+		};
+	};
+	"rootObject" = "00000000000000000000001E";
+}

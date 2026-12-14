@@ -2,9 +2,9 @@
 
 ## Current status
 
-Repository initialization is technically complete. The owner approved MIT publication with highoncodeine as copyright holder, superseding the earlier publication hold. Public repository: [highoncodeine/specs](https://github.com/highoncodeine/specs). Development board: [specs development](https://github.com/users/highoncodeine/projects/1/views/2). No application implementation, installer or release exists.
+Repository initialization is technically complete. The owner approved MIT publication with highoncodeine as copyright holder, superseding the earlier publication hold. Public repository: [highoncodeine/specs](https://github.com/highoncodeine/specs). Development board: [specs development](https://github.com/users/highoncodeine/projects/1/views/2). M01-01 application implementation is tracked separately; no installer or release exists.
 
-M01-01 is ready to start. Storage, editor and extraction implementation choices remain gated by M01-02/06/07; these are planned engineering decisions, not initialization blockers. The roadmap's 0.0 owner review of final settings/ADRs remains an explicit review gate; the milestone is left open rather than claiming that review occurred. No 0.1 or functional FR/NFR acceptance gate is claimed complete.
+Storage, editor and extraction implementation choices remain gated by M01-02/06/07. The owner approved the license, repository settings, architecture decisions and development plan on 2026-12-10. Milestone 0.0 is closed and Milestone 0.1 remains open. [M01-01 verification](M01_01_VERIFICATION.md)
 
 ## Local foundation and publication audit
 
@@ -43,3 +43,15 @@ Local validation: all 8 Python tests pass; tracked-file validation, positive/neg
 ## Next task
 
 [M01-01 / issue #1](https://github.com/highoncodeine/specs/issues/1): native SwiftUI app shell, one shared platform-neutral SpecsCore package, a shared specs scheme and meaningful tests. Follow [BOOTSTRAP.md](BOOTSTRAP.md) and the [0.1 backlog](MILESTONE_0_1.md). Keep application implementation in its own feature branch and do not activate macOS CI before the local build/test gate passes.
+
+## Milestone 0.0 closure — 2026-12-10
+
+Owner approval was provided explicitly in the M01-01 task request, including MIT, repository settings, ADRs and the development plan. The accepted baseline does not finalize the storage, editor or parser spikes.
+
+Exit criteria verified before closing [milestone 0.0](https://github.com/highoncodeine/specs/milestone/1):
+- Specifications, requirement IDs, dependency-ordered backlog and ADRs are tracked.
+- MIT and final repository settings are owner-approved; public visibility, squash-only merge, branch deletion, read-only Actions token and main protection were read back from GitHub.
+- Protected main requires `validate` and `conventional-title`, linear history and resolved conversations; force-push/deletion remain disabled.
+- Merged initialization PR #9 is on main; [main hygiene CI](https://github.com/highoncodeine/specs/actions/runs/48583606279) passed.
+- Local tracked-file validation and all eight Python tests passed again before closure.
+- GitHub milestone state was read back as `closed`. Application and release CI remain inactive until their own gates.

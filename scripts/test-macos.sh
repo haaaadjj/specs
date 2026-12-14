@@ -2,9 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 project=App/macOS/specs.xcodeproj
-if [[ ! -d "$project" ]]; then
-  echo "Xcode project not created; macOS checks are not available yet." >&2
-  exit 1
-fi
+build_root="${SPECS_BUILD_ROOT:-$(mktemp -d "${TMPDIR:-/tmp}/specs-check.XXXXXX")}"
+mkdir -p "$build_root"
+echo "Build and test evidence: $build_root"
 xcodebuild -version
-xcodebuild -project "$project" -scheme specs -destination 'platform=macOS' -configuration Debug CODE_SIGNING_ALLOWED=NO test
+swift test --package-path Packages/SpecsCore
+xcodebuild -project "$project" -scheme specs \
+  -destination 'platform=macOS,arch=arm64' -configuration Debug \
+  -derivedDataPath "$build_root/unsigned" CODE_SIGNING_ALLOWED=NO clean build
+# macOS kills an entirely unsigned XCTest runner before it connects.
+# Ad-hoc signing is local only; no certificate, account or team is needed.
+xcodebuild -project "$project" -scheme specs \
+  -destination 'platform=macOS,arch=arm64' -configuration Debug \
+  -derivedDataPath "$build_root/ui" -resultBundlePath "$build_root/UI.xcresult" \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=YES test
