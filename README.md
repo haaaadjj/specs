@@ -2,7 +2,7 @@
 
 A native, local-first study workspace for students. Turn lecture materials into customizable reviewers and flashcards, with or without generative AI.
 
-**Status:** M01-01 native macOS shell in development. Library navigation and appearance Settings are implemented; adding materials is not yet available. No installer or release is published.
+**Status:** The M01-01 native macOS shell has functional Library navigation and appearance Settings. Adding materials and distribution are later milestones.
 
 ## Planned capabilities
 
@@ -17,7 +17,7 @@ macOS first; iOS/iPadOS later. No account, mandatory backend, workspace sharing 
 
 Read [AGENTS.md](AGENTS.md), [product](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/ROADMAP.md). Start with [bootstrap](docs/BOOTSTRAP.md). Open `App/macOS/specs.xcodeproj` and select the shared `specs` scheme. See bootstrap for the verified toolchain, build commands and compatibility limits.
 
-Stage reviewed files, then run `python3 scripts/check_repo.py` and `python3 -m unittest discover -s scripts/tests` to validate the starter. See [contributing](CONTRIBUTING.md) for branches and commits. See [GitHub setup](docs/GITHUB.md) for required repository settings and [initialization record](docs/INITIALIZATION.md) for validation and pending gates.
+Use the [testing strategy](docs/TESTING.md) to choose targeted local checks. See [contributing](CONTRIBUTING.md) for branches and commits, and [GitHub setup](docs/GITHUB.md) for repository CI.
 
 ## License
 

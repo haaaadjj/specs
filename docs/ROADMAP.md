@@ -7,10 +7,10 @@
 | 0.2 | Digital document extraction/search/preview; editor; standard reviewer generation | Mixed synthetic lectures -> editable grounded reviewer offline, autosave and recoverable edits. |
 | 0.3 | Cloud/local AI adapters and validation; optional on-device | Mock and manual provider tests, explicit consent, cancellation, schema/grounding evaluation. |
 | 0.4 | Flashcards and study | Manual/generated decks, offline review and persistent scheduling. |
-| 0.5 | Exports, local backup, distribution, accessibility | Export roundtrip, restore test, release readiness and clean laptop UX. |
+| 0.5 | Exports, local backup, distribution, accessibility | Export roundtrip, restore test, release readiness, scalable typography, and macOS 15 runtime verification. |
 | 1.0 | Stable release | All FR/NFR gates met, manual student feedback, migrations, documented signed distribution. |
 
-Milestone 0.0: **complete**, owner approval and exit criteria verified 2026-12-10; see [closure record](INITIALIZATION.md#milestone-00-closure--2026-12-10). Milestone 0.1 remains open; only M01-01 is in progress.
+Milestone 0.0 is **complete**. Owner approval and exit criteria were verified 2026-12-10. Milestone 0.1 remains open. The native shell and its deferred verification are tracked in the [M01-01 verification record](M01_01_VERIFICATION.md). [Milestone 0.0 closure record](INITIALIZATION.md#milestone-00-closure--2026-12-10)
 
 Implementation breakdown: [Milestone 0.1 tasks and acceptance criteria](MILESTONE_0_1.md). No application milestone is complete at bootstrap.
 

@@ -1,7 +1,7 @@
 # Architecture
 
 ## Baseline and evidence gates
-Swift 6 language mode, SwiftUI, AppKit/TextKit for desktop editing; macOS 15+ Apple Silicon initially. Build with Xcode 26 SDK or later supported toolchain; gate optional Apple Foundation Models on macOS 26+ and runtime availability of the on-device model. Confirm actual OS/Xcode compatibility in M0.1. Shared Swift code must not import AppKit. iOS UI is not implemented now.
+Swift 6 language mode, SwiftUI, AppKit/TextKit for desktop editing; macOS 15+ Apple Silicon initially. Build with Xcode 26 SDK or a later supported toolchain. Gate optional Apple Foundation Models on macOS 26+ and runtime availability of the on-device model. Record the build host and toolchain in M0.1 and verify the macOS 15 runtime at the release review. Shared Swift code must not import AppKit. iOS UI is not implemented now.
 
 Modular monolith: one app and one local Swift package initially, not microservices. Logical modules can be split later based on measured need.
 

@@ -18,21 +18,20 @@ Recorded 2026-12-10 on Apple Silicon (`arm64`):
 
 First-launch readiness passed. macOS 15 runtime behavior, Intel, iOS/iPadOS and other Xcode versions have not been tested. The deployment target is a compile-time baseline, not a runtime compatibility claim. No launch performance benchmark is claimed.
 
-## Reproduce the checks
+## Targeted local validation
 
 ```sh
-python3 scripts/check_repo.py
-python3 -m unittest discover -s scripts/tests -v
-bash scripts/test-macos.sh
+xcodebuild -project App/macOS/specs.xcodeproj -scheme specs -configuration Debug \
+  -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The macOS script runs SpecsCore tests, a clean unsigned Debug build, then UI tests with local ad-hoc signing in a separate build directory. It prints the retained evidence directory. A logged-in graphical macOS session and permission for Xcode UI testing are required. No paid endpoints, credentials, developer team or signing certificate are needed. Use a fresh `SPECS_BUILD_ROOT` to choose an evidence location; the result bundle must not already exist.
+For relevant SpecsCore changes, run essential tests with `swift test --package-path Packages/SpecsCore --filter <test>`, using the applicable test or suite name. Repository hygiene and PR title checks run in GitHub CI.
 
-An entirely unsigned XCTest runner was killed by macOS before it established a connection on this host. Ad-hoc signing is therefore used only for local execution; the unsigned build gate remains separate. This is not distribution signing or notarization. A retry in the original runner output directory also encountered a linker file-access error; a fresh directory resolved that problem.
+The existing `bash scripts/test-macos.sh` suite is reserved for review. It runs SpecsCore tests, a clean unsigned build, and UI tests in a graphical login session. XCTest uses local ad-hoc signing for the runner. Use a fresh `SPECS_BUILD_ROOT` for its result bundle.
 
 Package resolution uses the tracked relative local package reference (`../../Packages/SpecsCore`) and `Package.swift`. `xcodebuild -resolvePackageDependencies` resolved only local SpecsCore. With no remote dependencies Xcode generates no Package.resolved; no fabricated empty lockfile is committed. No user state, signing identity, private fixtures or build products belong in Git.
 
-See [M01-01 verification](M01_01_VERIFICATION.md) for actual results and open acceptance criteria, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI activation belongs exclusively to M01-08; the application/release workflow templates remain inactive.
+See [M01-01 verification](M01_01_VERIFICATION.md) for results and deferred verification, and [ADR 0003](adr/0003-native-shell.md) for boundaries. macOS CI activation belongs exclusively to M01-08. The macOS and release workflow templates remain inactive.
 
 ## Next task boundary
 

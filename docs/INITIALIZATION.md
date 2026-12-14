@@ -4,7 +4,7 @@
 
 Repository initialization is technically complete. The owner approved MIT publication with highoncodeine as copyright holder, superseding the earlier publication hold. Public repository: [highoncodeine/specs](https://github.com/highoncodeine/specs). Development board: [specs development](https://github.com/users/highoncodeine/projects/1/views/2). M01-01 application implementation is tracked separately; no installer or release exists.
 
-M01-01 is in progress. Storage, editor and extraction implementation choices remain gated by M01-02/06/07; these are planned engineering decisions, not initialization blockers. The owner explicitly approved the license, repository settings, architecture decisions and development plan on 2026-12-10. Milestone 0.0 is closed after rechecking its exit criteria. Milestone 0.1 remains open.
+Storage, editor and extraction implementation choices remain gated by M01-02/06/07. The owner approved the license, repository settings, architecture decisions and development plan on 2026-12-10. Milestone 0.0 is closed and Milestone 0.1 remains open. [M01-01 verification](M01_01_VERIFICATION.md)
 
 ## Local foundation and publication audit
 

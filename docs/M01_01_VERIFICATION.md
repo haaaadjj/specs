@@ -1,6 +1,12 @@
 # M01-01 verification
 
-[Issue #1](https://github.com/highoncodeine/specs/issues/1) remains open. See [Bootstrap](BOOTSTRAP.md) for toolchain and reproduction steps.
+The shell was delivered through [PR #10](https://github.com/highoncodeine/specs/pull/10) and tracked in [issue #1](https://github.com/highoncodeine/specs/issues/1). See [Bootstrap](BOOTSTRAP.md) for the toolchain and build command.
+
+## Revised acceptance on December 14, 2026
+
+The owner approved completing M01-01 against the functional shell, unsigned build, core invariant, and repository CI gate. One targeted unsigned arm64 Debug build passed on Xcode 27.2 and macOS 27.0.1. The prior functional launch and picker evidence and the three passing unchanged SpecsCore tests were reused. Existing UI tests remain tracked.
+
+[Issue #11](https://github.com/highoncodeine/specs/issues/11) tracks deferred UI automation, accessibility audits, VoiceOver, keyboard-only picker operation, typography, and macOS 15 runtime verification. **NFR-005 remains open.**
 
 ## Evidence from December 10, 2026
 
@@ -37,7 +43,7 @@ The test closes Settings for the Library audits and minimizes the Library for th
 - [ ] **Contrast and typography.** At 13-inch laptop size in both appearances, inspect the unobscured empty state, the selected sidebar row with the Library active and inactive, and Settings text. Increase accessibility text size and check for scaling, clipping, and unreachable controls. [Apple's guidance on enlarging text](https://support.apple.com/guide/mac-help/accessibility-features-for-vision-mchl67c83f41/mac)
 - [ ] **macOS 15 runtime.** On Apple Silicon, record the exact 15.x version and repeat the checks. The earlier runtime evidence is from macOS 27.0.1.
 
-**Owner acceptance recommendation.** Keep M01-01 open and PR #10 in draft until the manual checks establish NFR-005 and the isolated audit evidence is available.
+**Review assignment.** Revisit UI audits, keyboard, VoiceOver, and contrast in M01-08. Verify typography and macOS 15 runtime behavior during the 0.5 accessibility and release review. Record the evidence in [issue #11](https://github.com/highoncodeine/specs/issues/11).
 
 | Requirement | Evidence and remaining scope |
 | --- | --- |

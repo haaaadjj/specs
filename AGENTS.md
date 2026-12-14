@@ -6,16 +6,16 @@
 - Inspect the existing tree and git status. Preserve unrelated changes. Do not implement later milestones early.
 
 ## Execution defaults
-- Minimize token use, context reads and redundant tool calls. Keep changes and reports concise.
-- Run only targeted tests locally. Use available CI for broader validation.
-- Reuse successful results unless relevant code changed.
-- Avoid GUI automation, repeated launches, screenshots, recordings and visual inspection unless strictly required.
+- Prioritize a working implementation. Keep changes, validation output, and reports concise.
+- Run one targeted build when build inputs change and only essential tests for changed business logic. Reuse applicable passing evidence and rely on repository CI for its existing checks.
+- Keep existing tests. Schedule automated UI tests, accessibility audits, VoiceOver, typography, and older macOS runtime verification at the applicable milestone or release review. Track deferred evidence and report it as pending.
+- Avoid screenshots, GUI automation, repeated builds, redundant audits, and unnecessary output in routine implementation.
 
 ## Work procedure
 1. Identify requirement IDs, acceptance criteria, dependencies and risks. Present a short plan before edits; if the task is implementation, proceed within approved scope.
 2. Implement the smallest complete vertical slice. Use Swift/SwiftUI native controls; isolate AppKit and platform services; keep pure domain logic platform-neutral. Avoid premature packages, custom UI frameworks or dependencies.
 3. Use structured concurrency; isolate mutable storage; no synchronous document extraction or model requests on the UI actor. No forced unwraps in production paths without documented invariant.
-4. Add tests including failure, cancellation and recovery paths; use synthetic fixtures and deterministic fake providers. Never call paid endpoints in CI.
+4. Test essential changed behavior, including failure, cancellation and recovery where they affect correctness. Use synthetic fixtures and deterministic fake providers. Never call paid endpoints in CI.
 5. Run relevant checks, inspect the diff, update docs and changelog, report actual results and blockers. Do not claim tests passed if not executed. No fabricated functionality, screenshots, badges or benchmarks.
 
 ## Privacy and security
