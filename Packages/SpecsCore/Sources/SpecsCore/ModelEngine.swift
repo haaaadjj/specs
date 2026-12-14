@@ -1,6 +1,7 @@
 import Foundation
 
 public enum ProviderFailure: LocalizedError, Equatable {
+    case billing, quota, plan
     case destination, consent, credentials, unauthorized, timeout, rateLimit, unavailable, malformed, unsupported
 
     public var errorDescription: String? {
@@ -8,7 +9,10 @@ public enum ProviderFailure: LocalizedError, Equatable {
         case .destination: "Check the endpoint and model. Remote servers require HTTPS. Local servers require loopback."
         case .consent: "Review and authorize this request before sending text."
         case .credentials: "Keychain is unavailable. Check your provider settings."
-        case .unauthorized: "The server refused access. Check your API key."
+        case .billing: "Check credits and billing with the provider, or choose Standard."
+        case .quota: "Usage limit reached. Check your plan or wait for quota to reset."
+        case .plan: "ChatGPT plan access was not granted. Check eligibility and authorize plan usage."
+        case .unauthorized: "Sign in again or replace the API key in Settings → Providers."
         case .timeout: "The provider timed out. Retry or select a smaller range."
         case .rateLimit: "Provider rate limit reached. Try again later."
         case .unavailable: "Could not reach the model. Check your connection and model settings."
@@ -20,11 +24,13 @@ public enum ProviderFailure: LocalizedError, Equatable {
 
 public struct ModelProfile: Codable, Equatable, Sendable {
     public enum Kind: String, CaseIterable, Codable, Sendable {
+        case chatGPT = "ChatGPT", gemini = "Google Gemini", openAI = "OpenAI API"
         case compatible = "OpenAI compatible", router = "OpenRouter", ollama = "Ollama", studio = "LM Studio"
         public var local: Bool { self == .studio || self == .ollama }
         public var base: String {
             switch self {
-            case .compatible: "https://api.openai.com/v1"
+            case .compatible, .openAI, .chatGPT: "https://api.openai.com/v1"
+            case .gemini: "https://generativelanguage.googleapis.com/v1beta/openai"
             case .router: "https://openrouter.ai/api/v1"
             case .ollama: "http://127.0.0.1:11434/api"
             case .studio: "http://127.0.0.1:1234/v1"
@@ -34,6 +40,8 @@ public struct ModelProfile: Codable, Equatable, Sendable {
     public let kind: Kind
     public var endpoint: String
     public var model: String
+    public var registration: String?
+    public var disconnected: Bool?
 
     public init(_ kind: Kind) {
         self.kind = kind
@@ -51,8 +59,9 @@ public struct ModelProfile: Codable, Equatable, Sendable {
             guard ["127.0.0.1", "localhost", "[::1]"].contains(host), ["http", "https"].contains(parts.scheme ?? "")
             else { throw ProviderFailure.destination }
         } else {
-            guard parts.scheme == "https", kind != .router || endpoint == kind.base else { throw ProviderFailure.destination }
+            guard parts.scheme == "https", kind == .compatible || endpoint == kind.base else { throw ProviderFailure.destination }
         }
+        if kind == .chatGPT && !models { return url.appending(path: "responses") }
         let route = kind == .ollama ? (models ? "tags" : "chat") : (models ? "models" : "chat/completions")
         return url.appending(path: route)
     }

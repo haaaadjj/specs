@@ -64,7 +64,7 @@ struct ProviderTests {
         var remote = ModelProfile(.compatible)
         remote.endpoint = "http://example.com"
         #expect(throws: ProviderFailure.destination) { _ = try remote.url(models: true) }
-        for kind in ModelProfile.Kind.allCases {
+        for kind in ModelProfile.Kind.allCases where kind != .chatGPT {
             var profile = ModelProfile(kind)
             profile.model = "model"
             let fake = ProviderClient { request in
@@ -86,5 +86,37 @@ struct ProviderTests {
         await #expect(throws: ProviderFailure.timeout) { _ = try await slow.models(profile) }
         let stopped = ProviderClient { _ in throw URLError(.cancelled) }
         await #expect(throws: CancellationError.self) { _ = try await stopped.models(profile) }
+    }
+}
+
+extension ProviderTests {
+    @Test func accountCatalogAndCompletedResponsesOnly() async throws {
+        let client = ProviderClient { request in
+            if request.httpMethod == "GET" {
+                #expect(request.url?.absoluteString == "https://api.openai.com/v1/models")
+                return (200, Data(#"{"models":[{"slug":"hidden"},{"visibility":"list","slug":"test","display_name":"Example"}]}"#.utf8))
+            }
+            #expect(request.url?.absoluteString == "https://api.openai.com/v1/responses")
+            let body = try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any]
+            #expect(body?["store"] as? Bool == false)
+            #expect(body?["stream"] as? Bool == true)
+            return (200, Data("""
+            data: {"type":"response.output_text.delta","delta":"ok"}
+
+            data: {"type":"response.completed"}
+
+            """.utf8))
+        }
+        var profile = ModelProfile(.chatGPT)
+        profile.model = "test"
+        let choices = try await client.catalog(profile)
+        #expect(choices.map(\.id) == ["test"])
+        #expect(choices.first?.name == "Example")
+        #expect(try await client.complete(profile, instruction: "test", input: "[]") == "ok")
+        #expect(throws: ProviderFailure.malformed) {
+            _ = try ProviderClient.responseText(Data(#"data: {"type":"response.output_text.delta","delta":"partial"}"#.utf8))
+        }
+        profile.endpoint = "https://example.org"
+        #expect(throws: ProviderFailure.destination) { _ = try profile.url(models: false) }
     }
 }
