@@ -1,7 +1,16 @@
 import Darwin
 import Foundation
 import SQLite3
-enum SQLiteStoreError: Error { case unavailable, unsupportedSchema }
+enum SQLiteStoreError: LocalizedError {
+    case unavailable, unsupportedSchema
+
+    var errorDescription: String? {
+        switch self {
+        case .unavailable: "The library could not be saved or read. Check that storage is available and try again."
+        case .unsupportedSchema: "This library was created with a newer version of specs."
+        }
+    }
+}
 
 // Scoped to the repository actor. Statements never leave this adapter.
 final class SQLiteConnection {

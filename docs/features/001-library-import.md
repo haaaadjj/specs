@@ -30,3 +30,9 @@ Default limits are 64 MiB per input, 4 MiB for plain text, 1,024 Office archive 
 An import with a matching hash returns the oldest available match. Reuse selects that exact managed copy, or the caller can import a separate copy. Committed metadata records the source name, destination, hash, type, byte count and time. An imported record represents a readable managed copy and carries no extraction claim.
 
 A failed or cancelled import commits no ready source row. On reopen the service quarantines orphaned copies, preserves records for missing originals, and reports the recovery counts. SQLite foreign keys protect destinations with managed sources. Native picker, drop, and status presentation are M01-05 work.
+
+## Folder operations (M01-03)
+
+The Library is the root destination. Create folders from the toolbar or with Shift-Command-N. Use the folder's context menu or the detail toolbar to create subfolders, rename, move, or request deletion. Names are trimmed and must contain 1–120 characters with no slashes or control characters. Ordering is stable across rename, move, and reopen.
+
+Deletion requires confirmation. The repository rejects folders containing subfolders or managed sources. Undo Delete restores the newest deleted folder with its UUID, parent, and order while the Library window remains open. Storage errors are shown without applying uncommitted changes to the displayed library.

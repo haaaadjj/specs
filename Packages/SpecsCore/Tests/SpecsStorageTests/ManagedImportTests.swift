@@ -6,6 +6,22 @@ import Testing
 import ZIPFoundation
 
 struct ManagedImportTests {
+    @Test func migratesFolderSchemaAndProtectsAContainerOfManagedOriginals() async throws {
+        try await workspace { root, folder in
+            let legacy = try SQLiteConnection.library(at: root)
+            try legacy.execute("DROP TABLE source")
+            try legacy.execute("PRAGMA user_version = 1")
+            let service = ManagedImportService(libraryDirectory: root)
+            let original = root.appending(path: "sample.txt")
+            try Data("Synthetic".utf8).write(to: original)
+            _ = try await service.importFile(original, into: folder)
+            let folders = SQLiteFolderRepository(libraryDirectory: root)
+            #expect(try await folders.folders().first?.id == folder)
+            await #expect(throws: LibraryFolderError.notEmpty) { _ = try await folders.removeEmptyFolder(folder) }
+            #expect(try await service.sources(in: folder).count == 1)
+        }
+    }
+
     @Test func managedCopySurvivesExternalDeletionAndDuplicateChoicesAreExplicit() async throws {
         try await workspace { root, folder in
             let service = ManagedImportService(libraryDirectory: root)
