@@ -3,57 +3,6 @@ import SpecsCore
 import SpecsStorage
 import SwiftUI
 
-struct ReviewerShelf: View {
-    let folder: LibraryFolder
-    let service: ManagedImportService
-    @State private var studio = false
-    @State private var generated: Reviewer?
-    @State private var items: [Reviewer] = []
-    @State private var opened: Reviewer?
-    @State private var query = ""
-    @State private var errorMessage: String?
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Text("Reviewers · \(folder.name)").font(.headline)
-                Spacer()
-                Button("Reviewer Studio") { studio = true }
-                Button("New Reviewer") { opened = Reviewer(folderID: folder.id) }
-                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
-            }
-            TextField("Search reviewer titles and text", text: $query)
-            if let errorMessage { Text(errorMessage) }
-            List(items.filter { query.isEmpty || $0.title.localizedStandardContains(query) ||
-                $0.text.localizedStandardContains(query) }) { item in
-                Button { opened = item } label: {
-                    VStack(alignment: .leading) {
-                        Text(item.title).font(.headline)
-                        Text(item.text).lineLimit(2).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(.plain)
-            }
-        }
-        .frame(minWidth: 640, minHeight: 400).padding()
-        .task { await refresh() }
-        .sheet(isPresented: $studio, onDismiss: {
-            opened = generated
-            generated = nil
-        }) {
-            ReviewerStudio(folder: folder, service: service) { generated = $0 }
-        }
-        .sheet(item: $opened, onDismiss: { Task { await refresh() } }) { reviewer in
-            ReviewerEditor(session: EditorSession(reviewer, service: service))
-        }
-    }
-
-    private func refresh() async {
-        do { items = try await service.reviewers(in: folder.id); errorMessage = nil }
-        catch { errorMessage = "Unable to read saved reviewers." }
-    }
-}
-
 @MainActor @Observable
 final class EditorSession {
     let service: ManagedImportService
@@ -136,108 +85,167 @@ final class EditorSession {
 }
 
 struct ReviewerEditor: View {
-    @State var session: EditorSession
+    let session: EditorSession
+    let folderName: String
+    let back: () -> Void
     @State private var regeneration: Replacement?
     @State private var regenerating = false
     @State private var reference: ManagedSource?
     @State private var history: [Reviewer] = []
     @State private var restore: Reviewer?
     @State private var errorMessage: String?
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                TextField("Reviewer title", text: Binding(get: { session.document.title }, set: {
-                    session.document.title = $0
-                    session.changed()
-                })).font(.title2)
-                if session.failed {
-                    Button("Save failed · Retry") { Task { await session.flush() } }
-                } else {
-                    Text(session.dirty || session.saving ? "Saving…" : session.document.revision == 0 ? "New" : "Saved")
-                }
-                Menu("History") {
-                    ForEach(history, id: \.revision) { version in
-                        Button("Restore revision \(version.revision)") { restore = version }
-                    }
-                    Button("Refresh Versions") { Task { await versions() } }
-                }
-                Button("Done") {
-                    Task {
-                        await session.flush()
-                        if !session.dirty { dismiss() }
-                    }
-                }.disabled(session.saving)
-            }
-            controls
-            if session.document.plan != nil {
-                HStack {
-                    if let report = session.document.report {
-                        Menu("Original Coverage") {
-                            ForEach(report.indices, id: \.self) { i in Text(report[i]) }
-                        }
-                    }
-                    Button("Regenerate Section…") { regenerate() }
-                        .disabled(regenerating || sectionStart == nil)
-                    if regenerating { ProgressView().controlSize(.small) }
-                }
-            }
-            Divider()
-            BlockText(session: session)
-            Divider()
-            if let errorMessage { Text(errorMessage) }
-            if let citation = session.current.citation {
-                if let source = session.sources.first(where: { $0.id == citation.sourceID }),
-                   let reading = session.readings[source.id], citation.resolve(in: reading) != nil {
-                    Button("\(source.originalName) · \(citation.locator)") { reference = source }
-                    if session.current.edited { Text("Edited since extraction. Verify against the source.") }
-                } else {
-                    Text("Missing or unresolved reference · \(citation.locator)")
-                }
-            } else {
-                Text("Type / at the start of a block to insert. Use tabs for table columns.").foregroundStyle(.secondary)
-            }
-        }
-        .frame(minWidth: 800, minHeight: 500).padding()
-        .interactiveDismissDisabled(session.dirty || session.saving)
-        .task { await versions(); await session.loadSources() }
-        .sheet(item: $regeneration) { proposal in
-            VStack(alignment: .leading) {
-                Text("Replace this entire section, including your edits?").font(.headline)
-                HStack {
-                    ScrollView { Text(proposal.original.map(\.text).joined(separator: "\n")) }
-                    Divider()
-                    ScrollView { Text(proposal.new.map(\.text).joined(separator: "\n")) }
-                }
-                HStack {
-                    Button("Cancel") { regeneration = nil }.keyboardShortcut(.cancelAction)
-                    Button("Replace Section", role: .destructive) {
-                        var blocks = session.document.blocks
-                        guard proposal.range.upperBound <= blocks.count,
-                              Array(blocks[proposal.range]) == proposal.original else {
-                            errorMessage = "This section changed. Generate a new preview."
-                            regeneration = nil
-                            return
-                        }
-                        blocks.replaceSubrange(proposal.range, with: proposal.new)
-                        session.apply(blocks, at: proposal.range.lowerBound)
-                        regeneration = nil
-                    }
-                }
-            }.padding().frame(width: 680, height: 440)
-        }
-        .sheet(item: $reference) { source in
-            if let reading = session.readings[source.id] {
+        Group {
+            if let source = reference, let reading = session.readings[source.id] {
                 SourceReader(source: source, reading: reading, service: session.service,
-                             selected: session.current.citation?.segmentID)
+                             selected: session.current.citation?.segmentID, backTitle: "Reviewer") {
+                    jump(to: session.index)
+                    reference = nil
+                }
+            } else if let regeneration {
+                comparison(regeneration)
+            } else {
+                document
             }
         }
+        .task { await versions(); await session.loadSources() }
         .confirmationDialog("Replace with this saved revision?", isPresented: Binding(
             get: { restore != nil }, set: { if !$0 { restore = nil } }), presenting: restore) { old in
             Button("Restore", role: .destructive) {
                 session.document.title = old.title
                 session.apply(old.blocks, at: 0)
+            }
+        }
+    }
+
+    private var document: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Button(folderName, systemImage: "chevron.left") {
+                    Task {
+                        await session.flush()
+                        if !session.dirty && !session.saving { back() }
+                    }
+                }.lineLimit(1).disabled(session.saving || regenerating)
+                Spacer()
+                if session.document.blocks.contains(where: { $0.kind == .heading }) {
+                    Menu("Contents") {
+                        ForEach(session.document.blocks.filter { $0.kind == .heading }) { heading in
+                            Button(heading.text.isEmpty ? "Untitled heading" : heading.text) {
+                                if let index = session.document.blocks.firstIndex(where: { $0.id == heading.id }) {
+                                    jump(to: index)
+                                }
+                            }
+                        }
+                    }.fixedSize()
+                }
+                Button("Undo", systemImage: "arrow.uturn.backward") { session.undo.undo() }
+                    .labelStyle(.iconOnly).keyboardShortcut("z").help("Undo")
+                Button("Redo", systemImage: "arrow.uturn.forward") { session.undo.redo() }
+                    .labelStyle(.iconOnly).keyboardShortcut("z", modifiers: [.command, .shift]).help("Redo")
+                options
+            }.buttonStyle(.borderless).padding(.horizontal, 20).padding(.vertical, 12)
+            Divider()
+            VStack(alignment: .leading, spacing: 10) {
+                TextField("Reviewer title", text: Binding(get: { session.document.title }, set: {
+                    session.document.title = $0
+                    session.changed()
+                }), axis: .vertical)
+                    .textFieldStyle(.plain).font(.largeTitle.bold()).lineLimit(1...3)
+                if let plan = session.document.plan {
+                    Text("\(plan.preset.name) · \(plan.sources.count) \(plan.sources.count == 1 ? "source" : "sources")")
+                        .foregroundStyle(.secondary)
+                }
+                Divider()
+                BlockText(session: session)
+            }.padding(.horizontal, 32).padding(.top, 24).frame(maxWidth: 800)
+            Divider()
+            footer
+        }.background(Color(nsColor: .textBackgroundColor))
+    }
+
+    private var options: some View {
+        Menu("Reviewer Options", systemImage: "ellipsis.circle") {
+            Menu("History") {
+                ForEach(history, id: \.revision) { version in
+                    Button("Restore revision \(version.revision)") { restore = version }
+                }
+                Button("Refresh Versions") { Task { await versions() } }
+            }
+            if let report = session.document.report {
+                Menu("Original Coverage") {
+                    ForEach(report.indices, id: \.self) { i in Text(report[i]) }
+                }
+            }
+        }.labelStyle(.iconOnly).menuIndicator(.hidden).fixedSize().help("History and coverage")
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let errorMessage { Text(errorMessage) }
+            HStack {
+                controls
+                if regenerating { ProgressView().controlSize(.small) }
+                Spacer()
+                if session.failed {
+                    Button("Save failed · Retry") { Task { await session.flush() } }
+                } else {
+                    Text(session.dirty || session.saving ? "Saving…" : session.document.revision == 0 ? "New" : "Saved locally")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let citation = session.current.citation {
+                if let source = session.sources.first(where: { $0.id == citation.sourceID }),
+                   let reading = session.readings[source.id], citation.resolve(in: reading) != nil {
+                    Button("\(source.originalName) · \(citation.locator)", systemImage: "link") {
+                        reference = source
+                    }.buttonStyle(.link).lineLimit(1)
+                    if session.current.edited { Text("Edited since extraction. Verify against the source.") }
+                } else { Text("Missing or unresolved reference · \(citation.locator)") }
+            } else {
+                Text(session.current.kind == .table ? "Use tabs for table columns." : "Type / at the start of a block to insert.")
+                    .foregroundStyle(.secondary)
+            }
+        }.font(.callout).padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
+    }
+
+    private func jump(to index: Int) {
+        session.index = index
+        session.selection = NSRange(location: session.document.location(index), length: 0)
+    }
+
+    private func comparison(_ proposal: Replacement) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Replace this section, including your edits?").font(.title2.bold())
+            HStack(alignment: .top) {
+                comparisonColumn("Current", proposal.original)
+                Divider()
+                comparisonColumn("Proposed", proposal.new)
+            }
+            HStack {
+                Button("Cancel") { regeneration = nil }.keyboardShortcut(.cancelAction)
+                Button("Replace Section", role: .destructive) {
+                    var blocks = session.document.blocks
+                    guard proposal.range.upperBound <= blocks.count,
+                          Array(blocks[proposal.range]) == proposal.original else {
+                        errorMessage = "This section changed. Generate a new preview."
+                        regeneration = nil
+                        return
+                    }
+                    blocks.replaceSubrange(proposal.range, with: proposal.new)
+                    session.apply(blocks, at: proposal.range.lowerBound)
+                    regeneration = nil
+                }
+            }
+        }.padding(24)
+    }
+
+    private func comparisonColumn(_ title: String, _ blocks: [Block]) -> some View {
+        VStack(alignment: .leading) {
+            Text(title).font(.headline)
+            ScrollView {
+                Text(blocks.map(\.text).joined(separator: "\n"))
+                    .frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
             }
         }
     }
@@ -281,21 +289,34 @@ struct ReviewerEditor: View {
 
     private var controls: some View {
         HStack {
-            Menu("Insert") {
+            Menu("Insert", systemImage: "plus") {
                 ForEach(Block.Kind.allCases, id: \.self) { kind in
                     Button(kind.rawValue.capitalized) { session.insert(kind) }
                 }
-            }
-            Menu(session.current.kind.rawValue.capitalized) {
-                ForEach(Block.Kind.allCases, id: \.self) { kind in
-                    Button("Convert to \(kind.rawValue)") {
-                        var blocks = session.document.blocks
-                        blocks[session.index].kind = kind
-                        if session.current.text.isEmpty { blocks[session.index].text = kind.initial }
-                        session.apply(blocks, at: session.index)
+            }.fixedSize()
+            Menu(session.current.kind.rawValue.capitalized, systemImage: "line.3.horizontal") {
+                Menu("Convert to") {
+                    ForEach(Block.Kind.allCases, id: \.self) { kind in
+                        Button(kind.rawValue.capitalized) {
+                            var blocks = session.document.blocks
+                            blocks[session.index].kind = kind
+                            if session.current.text.isEmpty { blocks[session.index].text = kind.initial }
+                            session.apply(blocks, at: session.index)
+                        }
                     }
                 }
-            }
+                Button("Move Up") { move(-1) }.disabled(session.index == 0)
+                Button("Move Down") { move(1) }.disabled(session.index + 1 == session.document.blocks.count)
+                if sectionStart != nil && session.document.plan != nil {
+                    Button("Regenerate Section…") { regenerate() }.disabled(regenerating)
+                }
+                Divider()
+                Button("Delete Block", role: .destructive) {
+                    var blocks = session.document.blocks
+                    blocks.remove(at: session.index)
+                    session.apply(blocks, at: session.index)
+                }
+            }.fixedSize()
             Menu("Cite") {
                 ForEach(session.sources) { source in
                     Menu(source.originalName) {
@@ -309,18 +330,8 @@ struct ReviewerEditor: View {
                         }
                     }
                 }
-            }
-            Button("Up") { move(-1) }.disabled(session.index == 0)
-            Button("Down") { move(1) }.disabled(session.index + 1 == session.document.blocks.count)
-            Button("Delete") {
-                var blocks = session.document.blocks
-                blocks.remove(at: session.index)
-                session.apply(blocks, at: session.index)
-            }
-            Spacer()
-            Button("Undo") { session.undo.undo() }.keyboardShortcut("z")
-            Button("Redo") { session.undo.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-        }
+            }.fixedSize()
+        }.menuStyle(.borderlessButton)
     }
 
     private func move(_ delta: Int) {
@@ -345,7 +356,10 @@ private struct BlockText: NSViewRepresentable {
         view.autoresizingMask = [.width]
         view.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         view.textContainer?.widthTracksTextView = true
-        view.textContainerInset = NSSize(width: 18, height: 14)
+        view.drawsBackground = false
+        scroll.drawsBackground = false
+        view.textContainer?.lineFragmentPadding = 0
+        view.textContainerInset = NSSize(width: 0, height: 12)
         view.delegate = context.coordinator
         scroll.documentView = view
         return scroll
@@ -361,18 +375,21 @@ private struct BlockText: NSViewRepresentable {
         coordinator.rendered = blocks
         let text = session.document.text
         if view.string != text { view.string = text }
+        let bodySize = NSFont.preferredFont(forTextStyle: .body).pointSize + 2
         var start = 0
         for block in blocks {
             let range = NSRange(location: start, length: block.text.utf16.count)
             let font: NSFont
             switch block.kind {
-            case .heading: font = .preferredFont(forTextStyle: .title2)
-            case .code, .table: font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-            case .callout: font = .boldSystemFont(ofSize: NSFont.systemFontSize)
-            default: font = .preferredFont(forTextStyle: .body)
+            case .heading: font = .systemFont(ofSize: bodySize + 7, weight: .semibold)
+            case .code, .table: font = .monospacedSystemFont(ofSize: bodySize, weight: .regular)
+            case .callout: font = .boldSystemFont(ofSize: bodySize)
+            default: font = .systemFont(ofSize: bodySize)
             }
             let style = NSMutableParagraphStyle()
-            style.paragraphSpacing = 8
+            style.lineSpacing = 4
+            style.paragraphSpacing = 10
+            if block.kind == .heading { style.paragraphSpacingBefore = 12 }
             if [.list, .callout, .reference].contains(block.kind) { style.firstLineHeadIndent = 18; style.headIndent = 18 }
             if block.kind == .table { style.tabStops = []; style.defaultTabInterval = 160 }
             let attributes: [NSAttributedString.Key: Any] = [

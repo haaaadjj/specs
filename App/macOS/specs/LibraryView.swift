@@ -24,7 +24,7 @@ struct LibraryView: View {
     }
 
     let repository: any FolderRepository
-    @State private var showingReviewers = false
+    @State private var workspace = WorkspaceNavigation()
     @State private var imports: LibraryImports
     @State private var selection: Destination? = .library
     @State private var folders: [LibraryFolder] = []
@@ -57,11 +57,18 @@ struct LibraryView: View {
                 Label("Library", systemImage: "books.vertical")
                     .tag(Destination.library)
                     .accessibilityIdentifier("library.sidebar")
-                OutlineGroup(nodes, children: \.children) { node in
-                    Label(node.folder.name, systemImage: "folder")
-                        .tag(Destination.folder(node.id))
-                        .contextMenu { folderActions(node.folder) }
+                Section("Folders") {
+                    OutlineGroup(nodes, children: \.children) { node in
+                        Label(node.folder.name, systemImage: "folder")
+                            .tag(Destination.folder(node.id))
+                            .contextMenu { folderActions(node.folder) }
+                    }
                 }
+            }
+            .disabled(workspace.locked)
+            .safeAreaInset(edge: .bottom) {
+                SettingsLink { Label("Settings", systemImage: "gearshape") }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding()
             }
             .navigationTitle("specs")
             .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 300)
@@ -70,46 +77,40 @@ struct LibraryView: View {
             detail
                 .navigationTitle(selectedFolder?.name ?? "Library")
                 .dropDestination(for: URL.self) { urls, _ in
-                    guard !urls.isEmpty, let folder = selectedFolder else { return false }
+                    guard workspace.atFolder, !urls.isEmpty, let folder = selectedFolder else { return false }
                     imports.enqueue(urls, in: folder.id)
                     return true
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !imports.queue.jobs.isEmpty { LibraryImportPanel(imports: imports) }
+                    if workspace.atFolder && !imports.queue.jobs.isEmpty {
+                        LibraryImportPanel(imports: imports)
+                    }
                 }
                 .toolbar {
-                    Button("New Folder", systemImage: "folder.badge.plus") { begin(.create, folder: selectedFolder) }
-                        .keyboardShortcut("n", modifiers: [.command, .shift])
-                        .disabled(!loaded || busy)
-                    if let folder = selectedFolder {
-                        Button("Reviewers", systemImage: "book.pages") { showingReviewers = true }
-                        Button("Import Files", systemImage: "square.and.arrow.down") {
-                            importDestination = folder.id
-                            showingFilePicker = true
-                        }
-                        .keyboardShortcut("i", modifiers: .command)
-                        Menu("Folder Actions", systemImage: "ellipsis.circle") { folderActions(folder) }
+                    if workspace.atFolder {
+                        Button("New Folder", systemImage: "folder.badge.plus") { begin(.create, folder: selectedFolder) }
+                            .keyboardShortcut("n", modifiers: [.command, .shift])
                             .disabled(!loaded || busy)
-                    }
-                    if let deleted = recentlyDeleted.last {
-                        Button("Undo Delete", systemImage: "arrow.uturn.backward") {
-                            run {
-                                try await repository.restoreFolder(deleted)
-                                recentlyDeleted.removeLast()
-                                selection = .folder(deleted.id)
-                            }
+                        if let folder = selectedFolder {
+                            Menu("Folder Actions", systemImage: "ellipsis.circle") { folderActions(folder) }
+                                .disabled(!loaded || busy)
                         }
-                        .disabled(busy)
+                        if let deleted = recentlyDeleted.last {
+                            Button("Undo Delete", systemImage: "arrow.uturn.backward") {
+                                run {
+                                    try await repository.restoreFolder(deleted)
+                                    recentlyDeleted.removeLast()
+                                    selection = .folder(deleted.id)
+                                }
+                            }
+                            .disabled(busy)
+                        }
                     }
                 }
         }
-        .frame(minWidth: 640, minHeight: 420)
+        .frame(minWidth: 800, minHeight: 520)
         .task { run {} }
-        .sheet(isPresented: $showingReviewers) {
-            if let folder = selectedFolder {
-                ReviewerShelf(folder: folder, service: imports.service)
-            }
-        }
+        .onChange(of: selection) { workspace = WorkspaceNavigation() }
         .task(id: selectedFolder?.id) {
             if let folder = selectedFolder { await imports.load(folder.id) }
         }
@@ -181,38 +182,28 @@ struct LibraryView: View {
                 }
             }
         } else if let folder = selectedFolder {
-            if let error = imports.statusError {
-                ContentUnavailableView {
-                    Label("Materials Unavailable", systemImage: "exclamationmark.triangle")
-                } description: {
-                    Text(error)
-                } actions: {
-                    Button("Try Again") { Task { await imports.load(folder.id) } }
-                }
-            } else if let sources = imports.catalog[folder.id] {
-                if sources.isEmpty {
-                    ContentUnavailableView {
-                        Label("No materials in this folder", systemImage: "folder")
-                    } description: {
-                        Text("Choose Import Files or drop supported files here.")
-                    }
-                } else {
-                    SourceList(sources: sources, service: imports.service)
-                        .id(folder.id)
-                }
-            } else {
-                ProgressView("Opening Folder…")
+            FolderWorkspace(folder: folder, imports: imports, navigation: workspace) {
+                importDestination = folder.id
+                showingFilePicker = true
             }
+            .id(folder.id)
         } else if folders.isEmpty {
             ContentUnavailableView {
                 Label("Your library is empty", systemImage: "books.vertical")
             } description: {
                 Text("Create a folder to organize and import materials.")
                     .foregroundStyle(.primary)
+            } actions: {
+                Button("New Folder") { begin(.create, folder: nil) }.buttonStyle(.borderedProminent)
             }
             .accessibilityIdentifier("library.empty")
         } else {
-            ContentUnavailableView("Choose a folder", systemImage: "folder")
+            List(folders) { folder in
+                Button { selection = .folder(folder.id) } label: {
+                    Label(folderPath(folder), systemImage: "folder")
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }.navigationTitle("Library")
         }
     }
 
