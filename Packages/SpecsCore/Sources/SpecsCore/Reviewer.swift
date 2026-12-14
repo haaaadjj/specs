@@ -42,6 +42,7 @@ public struct Block: Identifiable, Codable, Equatable, Sendable {
     public var text: String
     public var citation: Citation?
     public var section: StudySection?
+    public var supplemental: Bool?
     public var edited: Bool
 
     public init(_ kind: Kind = .text, text: String? = nil, citation: Citation? = nil) {

@@ -55,12 +55,16 @@ public struct GenerationPlan: Codable, Equatable, Sendable {
     public var preset: Preset
     public let sources: [SelectionSnapshot]
     public let engine: String
+    public let provider: ModelProfile?
+    public let enhanced: Bool?
     public let version: Int
 
-    public init(preset: Preset, sources: [SelectionSnapshot]) {
+    public init(preset: Preset, sources: [SelectionSnapshot], provider: ModelProfile? = nil, enhanced: Bool = false) {
         self.preset = preset
         self.sources = sources
-        engine = "standard-source-only"
+        self.provider = provider
+        self.enhanced = provider == nil ? false : enhanced
+        engine = provider?.kind.rawValue ?? "standard-source-only"
         version = 1
     }
 }
