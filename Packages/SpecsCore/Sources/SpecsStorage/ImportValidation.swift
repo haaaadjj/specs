@@ -108,10 +108,15 @@ enum ImportValidation {
     }
 
     private static func xmlRoot(_ data: Data) throws -> OfficeXML {
+        let observer = OfficeXML()
+        try parse(data, observer)
+        return observer
+    }
+
+    static func parse(_ data: Data, _ observer: XMLParserDelegate) throws {
         guard let xml = String(data: data, encoding: .utf8), !data.contains(0),
               !xml.contains("<!DOCTYPE"), !xml.contains("<!ENTITY")
         else { throw ManagedImportError.unsafeArchive }
-        let observer = OfficeXML()
         let parser = XMLParser(data: data)
         parser.shouldProcessNamespaces = true
         parser.shouldResolveExternalEntities = false
@@ -120,7 +125,6 @@ enum ImportValidation {
         let valid = parser.parse()
         try Task.checkCancellation()
         guard valid else { throw ManagedImportError.malformedDocument }
-        return observer
     }
 
     private static func directoryCount(_ url: URL, bytes: Int) throws -> Int {

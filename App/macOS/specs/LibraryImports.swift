@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 @Observable
 @MainActor
 final class LibraryImports {
-    private let service: ManagedImportService
+    let service: ManagedImportService
     private(set) var queue = ImportQueue()
     private(set) var progress: Double = 0
     private(set) var catalog: [UUID: [ManagedSource]] = [:]

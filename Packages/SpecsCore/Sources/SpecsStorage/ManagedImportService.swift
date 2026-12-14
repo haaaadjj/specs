@@ -259,3 +259,62 @@ public actor ManagedImportService {
                              importedAt: Date(timeIntervalSince1970: sqlite3_column_double(row, 6)), availability: state)
     }
 }
+
+extension ManagedImportService {
+    private func original(_ source: ManagedSource) throws -> URL {
+        guard source.availability == .imported, validOriginal(source.id),
+              try database().query("SELECT hash FROM source WHERE id = ?", [.init(source.id)],
+                                   row: { SQLiteConnection.text($0, at: 0) ?? "" }).first == source.contentHash
+        else { throw ManagedImportError.sourceUnavailable }
+        let url = subdirectory("Sources").appending(path: source.id.uuidString).appending(path: "original")
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hash = SHA256()
+        var count = 0
+        while let chunk = try handle.read(upToCount: 65536), !chunk.isEmpty {
+            try Task.checkCancellation()
+            count += chunk.count
+            guard count <= limits.fileBytes else { throw ManagedImportError.inputTooLarge }
+            hash.update(data: chunk)
+        }
+        guard count == source.byteCount, hash.finalize().map({ String(format: "%02x", $0) }).joined() == source.contentHash
+        else { throw ManagedImportError.sourceUnavailable }
+        return url
+    }
+
+    public func reading(_ source: ManagedSource) throws -> Reading {
+        try reportErrors {
+            let db = try database()
+            let values: [SQLiteConnection.Value] = [.init(source.id), .text(source.contentHash)]
+            func stored() throws -> Reading? {
+                try db.query("SELECT snapshot FROM reading WHERE source_id = ? AND revision = ?", values) { row in
+                    let json = SQLiteConnection.text(row, at: 0) ?? ""
+                    return try JSONDecoder().decode(Reading.self, from: Data(json.utf8))
+                }.first
+            }
+            let url = try original(source)
+            if let saved = try stored() { return saved }
+            let result: Reading
+            do { result = try Extraction.read(url, source: source, limits: limits) }
+            catch is CancellationError { throw CancellationError() }
+            catch let error as ManagedImportError { throw error }
+            catch { throw ManagedImportError.malformedDocument }
+            let json = String(decoding: try JSONEncoder().encode(result), as: UTF8.self)
+            try Task.checkCancellation()
+            return try db.transaction {
+                if let existing = try stored() { return existing }
+                try db.execute("INSERT INTO reading VALUES (?, ?, ?)", values + [.text(json)])
+                return result
+            }
+        }
+    }
+
+    public func previewCopy(_ source: ManagedSource) throws -> URL {
+        try reportErrors {
+            let url = try original(source)
+            let copy = files.temporaryDirectory.appending(path: UUID().uuidString + "." + source.type.rawValue)
+            try files.copyItem(at: url, to: copy)
+            return copy
+        }
+    }
+}

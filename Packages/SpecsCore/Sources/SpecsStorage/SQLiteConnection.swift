@@ -88,13 +88,22 @@ final class SQLiteConnection {
                 try execute("CREATE INDEX source_hash ON source(hash, imported_at, id)")
                 try execute("PRAGMA user_version = 2")
             }
+            if version < 3 {
+                try execute("""
+                    CREATE TABLE IF NOT EXISTS reading (
+                        source_id TEXT PRIMARY KEY NOT NULL REFERENCES source(id),
+                        revision TEXT NOT NULL, snapshot TEXT NOT NULL
+                    )
+                    """)
+                try execute("PRAGMA user_version = 3")
+            }
         }
     }
 
     private func schemaVersion() throws -> Int32 {
         let version = try query("PRAGMA user_version") { sqlite3_column_int($0, 0) }.first
         guard let version else { throw SQLiteStoreError.unavailable }
-        guard version <= 2 else { throw SQLiteStoreError.unsupportedSchema }
+        guard version <= 3 else { throw SQLiteStoreError.unsupportedSchema }
         return version
     }
 

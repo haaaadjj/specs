@@ -190,18 +190,8 @@ struct LibraryView: View {
                         Text("Choose Import Files or drop supported files here.")
                     }
                 } else {
-                    List(sources) { source in
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text(source.originalName)
-                                Text(source.availability == .imported ? "Imported · Extraction not available yet" : "Original Missing")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "doc")
-                        }
-                    }
+                    SourceList(sources: sources, service: imports.service)
+                        .id(folder.id)
                 }
             } else {
                 ProgressView("Opening Folder…")

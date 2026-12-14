@@ -55,6 +55,7 @@
 				"000000000000000000000006",
 				"000000000000000000000028",
 				"00000000000000000000002C",
+				"0000000000000000000000A2",
 			);
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
@@ -306,6 +307,7 @@
 				"000000000000000000000009",
 				"000000000000000000000027",
 				"00000000000000000000002B",
+				"0000000000000000000000A1",
 			);
 			"sourceTree" = "<group>";
 		};
@@ -384,9 +386,19 @@
 			"lastKnownFileType" = "sourcecode.swift";
 			"sourceTree" = "<group>";
 		};
+		"0000000000000000000000A1" = {
+			"path" = "SourceReader.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
 		"00000000000000000000002C" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "00000000000000000000002B";
+		};
+		"0000000000000000000000A2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0000000000000000000000A1";
 		};
 	};
 	"rootObject" = "00000000000000000000001E";
