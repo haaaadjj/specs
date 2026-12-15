@@ -44,7 +44,13 @@ struct ReviewerStudio: View {
     @State private var advanced = false
     @State private var title = ""
     @AppStorage(ModelProfile.storageKey) private var profiles = Data()
-    @State private var provider: ModelProfile.Kind?
+    @State private var connection = ""
+    @State private var model = ""
+    @State private var choices: [ProviderClient.Choice] = []
+    @State private var fetching = false
+    private var accounts: [ModelProfile] { ModelProfile.saved(profiles).filter { $0.disconnected != true } }
+    private var account: ModelProfile? { accounts.first { $0.connectionID == connection } }
+    private var provider: ModelProfile.Kind? { account?.kind }
     @State private var enhanced = false
     @State private var pending: ModelRequest?
     @State private var inputs: [Input] = []
@@ -131,7 +137,7 @@ struct ReviewerStudio: View {
                         Text(provider == nil ? "Generate Reviewer" : "Review Request…").frame(maxWidth: .infinity)
                     }.controlSize(.large)
                         .buttonStyle(.borderedProminent)
-                        .disabled(loading || preset.sections.isEmpty || !inputs.contains { $0.selection != nil })
+                        .disabled(loading || fetching || preset.sections.isEmpty || !inputs.contains { $0.selection != nil })
                 }
             }
         }
@@ -272,13 +278,41 @@ struct ReviewerStudio: View {
 
     private var engineOptions: some View {
         Section("Generation") {
-            Picker("Engine", selection: $provider) {
-                Text("Standard · Offline").tag(ModelProfile.Kind?.none)
-                ForEach(ModelProfile.Kind.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+            Picker("Engine", selection: $connection) {
+                Text("Standard · Offline").tag("")
+                ForEach(accounts, id: \.connectionID) { Text($0.label).tag($0.connectionID) }
             }
+            .task { await ModelProfile.detectLocal() }
+            .task(id: account) {
+                model = ""
+                choices = []
+                fetching = false
+                guard let account else { return }
+                fetching = true
+                defer { if !Task.isCancelled { fetching = false } }
+                do {
+                    let catalog = try await ProviderClient().catalog(account)
+                    try Task.checkCancellation()
+                    choices = catalog
+                    model = catalog.contains { $0.id == account.model } ? account.model : catalog.first?.id ?? ""
+                    if model.isEmpty { message = "No available models. Check provider access." }
+                } catch {
+                    if !Task.isCancelled {
+                        if account.kind == .compatible { model = account.model }
+                        message = error.localizedDescription
+                    }
+                }
+            }
+            SettingsLink { Text("Manage Connections…") }
             if let kind = provider {
-                if let profile = ModelProfile.saved(profiles).first(where: { $0.kind == kind }), !profile.model.isEmpty {
-                    Text(profile.model).font(.callout)
+                if fetching { ProgressView("Finding models…") }
+                if !choices.isEmpty {
+                    Picker("Model", selection: $model) {
+                        ForEach(choices) { Text($0.name).tag($0.id) }
+                    }
+                } else if kind == .compatible { TextField("Model ID", text: $model) }
+                if message != nil { SetupLinks(kind: kind) }
+                if !model.isEmpty {
                     Picker("Mode", selection: $enhanced) {
                         Text("Source only").tag(false)
                         Text("Enhanced").tag(true)
@@ -286,14 +320,15 @@ struct ReviewerStudio: View {
                     Text(enhanced ? "Additional model explanations are labeled Supplemental." : "Only exact source excerpts are accepted as evidence.")
                         .font(.callout)
                 }
-                SettingsLink { Text("Configure Provider and Model…") }
             }
         }
     }
 
     private func prepare() {
         message = nil
-        let profile = ModelProfile.saved(profiles).first { $0.kind == provider }
+        var profile = account
+        if !connection.isEmpty && profile == nil { message = "Reconnect the provider or select Standard."; return }
+        profile?.model = model
         if provider != nil && (profile?.model.isEmpty ?? true) {
             message = "Choose and save a model in Settings → Providers."
             return
@@ -351,6 +386,7 @@ struct TransmissionReview: View {
             Text("Authorize this request").font(.title2.bold())
             Text("\(request.profile.kind.rawValue) · \(request.profile.model)").textSelection(.enabled)
             Text(request.profile.endpoint).textSelection(.enabled)
+            if request.profile.kind == .chatGPT { Text(request.profile.label + " · Uses ChatGPT plan allowance or credits") }
             Text(request.plan.enhanced == true ? "Enhanced · Supplemental explanations allowed" : "Source only")
             Text("The text below will be sent once per section (\(request.plan.preset.sections.count) requests), with temporary IDs and generation settings. No original files or attachments.")
             Text(request.profile.kind.local
