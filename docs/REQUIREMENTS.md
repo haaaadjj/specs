@@ -29,7 +29,7 @@ The FR and NFR tables define v1 product requirements. Feature acceptance verifie
 | NFR-002 | Secure credentials, bounded file parsing, redacted logs, untrusted model output. |
 | NFR-003 | Import/generation off main actor; cancellation and predictable error states. |
 | NFR-004 | Versioned schema and migration tests; atomic writes and recoverable operations. |
-| NFR-005 | Native keyboard, VoiceOver, light/dark mode and scalable typography. Verification remains open for pre-release refinement. [Issue #11](https://github.com/highoncodeine/specs/issues/11) |
+| NFR-005 | Native keyboard, VoiceOver, light/dark mode and scalable typography. Verification remains open for pre-release refinement. [Issue #11](https://github.com/haaaadjj/specs/issues/11) |
 | NFR-006 | Platform-neutral core and tested provider abstractions; no unnecessary dependencies. |
 | NFR-007 | CI runs deterministic tests and never needs live paid models. |
 | NFR-008 | Correct reference resolution, with missing/unsupported citations visibly flagged. |
